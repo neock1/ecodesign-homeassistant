@@ -28,7 +28,7 @@ from .const import (
     IR_T2_WATER,
     STATUS_FLAGS,
 )
-from .coordinator import EcodesignConfigEntry, EcodesignCoordinator, clock_drift, device_time_of_day
+from .coordinator import EcodesignConfigEntry, EcodesignCoordinator, device_time_of_day
 from .entity import EcodesignEntity
 
 PARALLEL_UPDATES = 0
@@ -139,7 +139,7 @@ SENSORS: tuple[EcodesignSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda c: clock_drift(c.data),
+        value_fn=lambda c: c.data.clock_drift if c.data else None,
     ),
     EcodesignSensorDescription(
         key="device_clock",

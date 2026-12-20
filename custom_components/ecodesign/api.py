@@ -21,7 +21,8 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 # Blocks that are read in one request each: (start, count)
-HOLDING_BLOCKS: tuple[tuple[int, int], ...] = ((4, 30), (103, 7))
+HOLDING_BLOCKS: tuple[tuple[int, int], ...] = ((4, 30),)
+CLOCK_BLOCK: tuple[int, int] = (103, 7)
 INPUT_BLOCKS: tuple[tuple[int, int], ...] = ((0, 19), (119, 1))
 
 
@@ -35,6 +36,8 @@ class EcodesignData:
 
     holding: dict[int, int] = field(default_factory=dict)
     input: dict[int, int] = field(default_factory=dict)
+    # Seconds the device clock is ahead (+) or behind (-), from the last clock read.
+    clock_drift: int | None = None
 
 
 def _to_signed(value: int) -> int:
@@ -118,12 +121,13 @@ class EcodesignClient:
                 values[address] = regs[0]
         return values
 
-    async def async_read_all(self) -> EcodesignData:
-        """Read all known registers."""
+    async def async_read_all(self, read_clock: bool = True) -> EcodesignData:
+        """Read all known registers; the clock registers only if read_clock is set."""
         async with self._lock:
             await self._ensure_connected()
             data = EcodesignData()
-            for start, count in HOLDING_BLOCKS:
+            blocks = (*HOLDING_BLOCKS, CLOCK_BLOCK) if read_clock else HOLDING_BLOCKS
+            for start, count in blocks:
                 data.holding.update(
                     await self._read_block("holding", start, count, HOLDING_REGISTERS)
                 )

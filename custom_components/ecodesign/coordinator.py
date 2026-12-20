@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import EcodesignClient, EcodesignData, EcodesignError
 from .const import (
+    CLOCK_READ_INTERVAL,
     CLOCK_SYNC_MIN_INTERVAL,
     CONF_CLOCK_MAX_DRIFT,
     CONF_CLOCK_SYNC,
@@ -25,9 +26,12 @@ from .const import (
     HR_RTC_HOUR,
     HR_RTC_MIN,
     HR_RTC_SEC,
+    HR_RTC_YEAR,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+CLOCK_REGISTERS = range(HR_RTC_SEC, HR_RTC_YEAR + 1)
 
 type EcodesignConfigEntry = ConfigEntry[EcodesignCoordinator]
 
@@ -52,18 +56,33 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
         )
         self.client = client
         self._last_clock_sync: datetime | None = None
+        self._last_clock_read: datetime | None = None
 
     async def _async_update_data(self) -> EcodesignData:
+        now = dt_util.utcnow()
+        read_clock = (
+            self._last_clock_read is None
+            or (now - self._last_clock_read).total_seconds() >= CLOCK_READ_INTERVAL
+        )
         try:
-            data = await self.client.async_read_all()
+            data = await self.client.async_read_all(read_clock=read_clock)
         except EcodesignError as err:
             raise UpdateFailed(str(err)) from err
-        if self.config_entry.options.get(CONF_CLOCK_SYNC, DEFAULT_CLOCK_SYNC):
-            await self._async_auto_sync_clock(data)
+        if read_clock:
+            self._last_clock_read = now
+            data.clock_drift = clock_drift(data)
+            if self.config_entry.options.get(CONF_CLOCK_SYNC, DEFAULT_CLOCK_SYNC):
+                await self._async_auto_sync_clock(data)
+        elif self.data is not None:
+            # Keep the last clock reading between the hourly reads.
+            for address in CLOCK_REGISTERS:
+                if address in self.data.holding:
+                    data.holding[address] = self.data.holding[address]
+            data.clock_drift = self.data.clock_drift
         return data
 
     async def _async_auto_sync_clock(self, data: EcodesignData) -> None:
-        drift = clock_drift(data)
+        drift = data.clock_drift
         max_drift = self.config_entry.options.get(CONF_CLOCK_MAX_DRIFT, DEFAULT_CLOCK_MAX_DRIFT)
         if drift is None or abs(drift) <= max_drift:
             return
@@ -96,6 +115,8 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
         except EcodesignError as err:
             raise HomeAssistantError(str(err)) from err
         self._last_clock_sync = dt_util.utcnow()
+        # Read the clock back on the next refresh to confirm.
+        self._last_clock_read = None
         await self.async_request_refresh()
 
     async def _async_write_clock(self, data: EcodesignData) -> None:
@@ -113,6 +134,7 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
         ):
             await self.client.async_write(address, value)
             data.holding[address] = value
+        data.clock_drift = 0
 
     async def async_write(self, address: int, value: int) -> None:
         """Write a holding register and update local state."""
