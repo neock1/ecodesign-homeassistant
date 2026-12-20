@@ -47,11 +47,31 @@ Unter **Konfigurieren** lassen sich das Abfrageintervall und der automatische Uh
 | Zahl | Solltemperatur, PV-Solltemperatur WP / EL, Tmin 2. Wärmequelle, Frostschutz T2min, Tmin RL, Tmax, Abwesenheitstage, Legionellen-Intervall, EC-Lüfterstufen 1–3 (nur EC-Lüfter) |
 | Schalter | Boost, Zeitprogramm, Anode (deaktiviert) |
 | Zeit | Zeitprogramm Start, Zeitprogramm Ende |
-| Taste | Geräteuhr stellen |
+| Taste | Geräteuhr stellen, Gemessene Leistung übernehmen (nur mit Hausverbrauchssensor) |
+| Strom | Leistung, Energie, Energie Wärmepumpe, Energie Heizstab, Energie heute, Anteil Hausverbrauch heute, Gemessene Leistung Kompressor/Heizstab (siehe unten) |
 
 Die Integration liest den Lüftertyp der Pumpe (Parameter „VrntTyp“). Bei einem **AC-Lüfter** (z. B. ED 300 WTE) gibt es nur die Stufen Niedrig und Hoch; die EC-Lüfterstufen 1–3 und die Lüfteransteuerung werden dann nicht angelegt, und Wohnraumlüftung bzw. Lüfterstufe bieten nur Aus/Niedrig/Hoch an. Bei einem **EC-Lüfter** (KWL-Modelle) stehen alle Stufen zur Verfügung; die EC-Lüfterstufen legen fest, mit wie viel Prozent der Lüfter in Stufe 1, 2 und 3 läuft.
 
 Die Abtauart wird nur angezeigt und lässt sich nicht ändern, weil das Handbuch ausdrücklich davon abrät („Bitte nicht verändern“).
+
+## Stromverbrauch
+
+Die Wärmepumpe hat keinen eigenen Stromzähler. Die Integration schätzt den Verbrauch aus den Relais: Läuft der Kompressor, zählt die eingestellte Kompressorleistung (inklusive Lüfter), läuft der Heizstab, dessen Leistung, dazu kommen Standby und der Lüfter, wenn er allein läuft. Die Werte stehen unter **Konfigurieren**; voreingestellt sind die Datenblattwerte der ED 300 WT/E (Kompressor 395 W, Heizstab 2000 W) und Schätzwerte für Lüfter (40 W) und Standby (5 W).
+
+* **Leistung** (W) mit den Anteilen Kompressor, Heizstab und Grundlast als Attribute.
+* **Energie**, **Energie Wärmepumpe**, **Energie Heizstab** (kWh, fortlaufend): für das Energie-Dashboard („Einzelne Geräte“) und Langzeitstatistiken. Tages-, Monats- und Jahreswerte liefert die Statistik von Home Assistant, Verbrauchszähler-Helfer sind nicht nötig.
+* **Energie heute** (kWh, um Mitternacht zurückgesetzt).
+
+Die Zähler werden beim Neustart wiederhergestellt. Fällt die Verbindung länger als 15 Minuten aus, wird diese Zeit nicht mitgezählt.
+
+### Abgleich mit dem Hausverbrauch
+
+Unter **Konfigurieren** lassen sich zwei optionale Sensoren auswählen, zum Beispiel vom Wechselrichter oder Smart Meter:
+
+* **Hausverbrauch (Leistung)** in W: Bei jedem Ein- oder Ausschalten von Kompressor oder Heizstab vergleicht die Integration die Hauslast vor dem Schalten mit der 30 Sekunden danach. Unplausible Sprünge (weniger als 40 % oder mehr als 250 % des eingestellten Werts, etwa weil gleichzeitig ein anderes Gerät schaltet) werden verworfen. **Gemessene Leistung Kompressor/Heizstab** zeigen den Median der letzten 20 Messungen. Ab 5 Messungen übernimmt die Taste **Gemessene Leistung übernehmen** die Werte in die Optionen.
+* **Hausverbrauch heute** in kWh: Damit gibt es den Sensor **Anteil Hausverbrauch heute** in Prozent.
+
+Die Messung ist umso genauer, je öfter der Hausverbrauch abgefragt wird (Sekundenbereich ist ideal) und je kürzer das Abfrageintervall der Integration ist.
 
 ## Uhrzeit der Wärmepumpe
 

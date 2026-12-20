@@ -12,11 +12,22 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature, UnitOfTime
+from homeassistant.const import (
+    PERCENTAGE,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+    EntityCategory,
+    UnitOfEnergy,
+    UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    CONF_HOUSE_ENERGY_TODAY_ENTITY,
+    CONF_HOUSE_POWER_ENTITY,
     DEFROST_OPTIONS,
     EC_ONLY_KEYS,
     HR_DEFROST,
@@ -30,6 +41,7 @@ from .const import (
     STATUS_FLAGS,
 )
 from .coordinator import EcodesignConfigEntry, EcodesignCoordinator, device_time_of_day
+from .energy import PART_BASE, PART_COMPRESSOR, PART_HEATER
 from .entity import EcodesignEntity
 
 PARALLEL_UPDATES = 0
@@ -68,6 +80,8 @@ class EcodesignSensorDescription(SensorEntityDescription):
 
     value_fn: Callable[[EcodesignCoordinator], Any]
     attr_fn: Callable[[EcodesignCoordinator], dict[str, Any]] | None = None
+    # Only created when this option is set
+    requires_option: str | None = None
 
 
 SENSORS: tuple[EcodesignSensorDescription, ...] = (
@@ -154,6 +168,118 @@ SENSORS: tuple[EcodesignSensorDescription, ...] = (
 )
 
 
+def _power_attrs(c: EcodesignCoordinator) -> dict[str, Any]:
+    parts = c.energy.power_parts() or {}
+    return {
+        "compressor": parts.get(PART_COMPRESSOR),
+        "heating_element": parts.get(PART_HEATER),
+        "base_load": parts.get(PART_BASE),
+    }
+
+
+def _house_share_today(c: EcodesignCoordinator) -> float | None:
+    entity_id = c.config_entry.options.get(CONF_HOUSE_ENERGY_TODAY_ENTITY)
+    state = c.hass.states.get(entity_id) if entity_id else None
+    if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+        return None
+    try:
+        house = float(state.state)
+    except ValueError:
+        return None
+    if state.attributes.get("unit_of_measurement") == UnitOfEnergy.WATT_HOUR:
+        house /= 1000
+    if house <= 0:
+        return None
+    return round(100 * c.energy.energy_today / house, 1)
+
+
+def _samples_attrs(part: str) -> Callable[[EcodesignCoordinator], dict[str, Any]]:
+    def _get(c: EcodesignCoordinator) -> dict[str, Any]:
+        values = c.energy.samples[part]
+        return {"measurements": len(values), "last": values[-1] if values else None}
+
+    return _get
+
+
+ENERGY_SENSORS: tuple[EcodesignSensorDescription, ...] = (
+    EcodesignSensorDescription(
+        key="power",
+        translation_key="power",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        suggested_display_precision=0,
+        value_fn=lambda c: c.energy.power,
+        attr_fn=_power_attrs,
+    ),
+    EcodesignSensorDescription(
+        key="energy_total",
+        translation_key="energy_total",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: round(c.energy.energy_total, 4),
+    ),
+    EcodesignSensorDescription(
+        key="energy_compressor",
+        translation_key="energy_compressor",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: round(c.energy.energy[PART_COMPRESSOR], 4),
+    ),
+    EcodesignSensorDescription(
+        key="energy_heating_element",
+        translation_key="energy_heating_element",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: round(c.energy.energy[PART_HEATER], 4),
+    ),
+    EcodesignSensorDescription(
+        key="energy_today",
+        translation_key="energy_today",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: round(c.energy.energy_today, 4),
+    ),
+    EcodesignSensorDescription(
+        key="house_share_today",
+        translation_key="house_share_today",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=1,
+        requires_option=CONF_HOUSE_ENERGY_TODAY_ENTITY,
+        value_fn=_house_share_today,
+    ),
+    EcodesignSensorDescription(
+        key="measured_power_compressor",
+        translation_key="measured_power_compressor",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        requires_option=CONF_HOUSE_POWER_ENTITY,
+        value_fn=lambda c: c.energy.measured(PART_COMPRESSOR),
+        attr_fn=_samples_attrs(PART_COMPRESSOR),
+    ),
+    EcodesignSensorDescription(
+        key="measured_power_heating_element",
+        translation_key="measured_power_heating_element",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        requires_option=CONF_HOUSE_POWER_ENTITY,
+        value_fn=lambda c: c.energy.measured(PART_HEATER),
+        attr_fn=_samples_attrs(PART_HEATER),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: EcodesignConfigEntry,
@@ -161,10 +287,20 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors."""
     coordinator = entry.runtime_data
+    options = entry.options
     async_add_entities(
-        EcodesignSensor(coordinator, d)
-        for d in SENSORS
-        if not (coordinator.has_ac_fan and d.key in EC_ONLY_KEYS)
+        [
+            *(
+                EcodesignSensor(coordinator, d)
+                for d in SENSORS
+                if not (coordinator.has_ac_fan and d.key in EC_ONLY_KEYS)
+            ),
+            *(
+                EcodesignEnergySensor(coordinator, d)
+                for d in ENERGY_SENSORS
+                if d.requires_option is None or options.get(d.requires_option)
+            ),
+        ]
     )
 
 
@@ -191,3 +327,12 @@ class EcodesignSensor(EcodesignEntity, SensorEntity):
         if self.entity_description.attr_fn is None:
             return None
         return self.entity_description.attr_fn(self.coordinator)
+
+
+class EcodesignEnergySensor(EcodesignSensor):
+    """A sensor based on the power estimate, also updated by calibration results."""
+
+    async def async_added_to_hass(self) -> None:
+        """Also listen for calibration measurements."""
+        await super().async_added_to_hass()
+        self.async_on_remove(self.coordinator.energy.async_add_listener(self.async_write_ha_state))

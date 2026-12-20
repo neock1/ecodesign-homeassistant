@@ -52,12 +52,24 @@
         "data": {
           "scan_interval": "Polling interval",
           "clock_sync": "Keep device clock in sync",
-          "clock_max_drift": "Allowed clock deviation"
+          "clock_max_drift": "Allowed clock deviation",
+          "power_compressor": "Compressor power",
+          "power_heater": "Heating element power",
+          "power_fan": "Fan power (alone)",
+          "power_standby": "Standby power",
+          "house_power_entity": "House consumption (power)",
+          "house_energy_today_entity": "House consumption today (energy)"
         },
         "data_description": {
           "scan_interval": "How often the heat pump is polled, in seconds (10–600). The device clock is read once per hour.",
           "clock_sync": "Set the device clock to Home Assistant's local time when it deviates. This also follows daylight saving time changes. At most once per day.",
-          "clock_max_drift": "Deviation in seconds from which the clock is set."
+          "clock_max_drift": "Deviation in seconds from which the clock is set.",
+          "power_compressor": "Power drawn while the compressor runs (fan included). ED 300 WT/E data sheet: 395 W.",
+          "power_heater": "Power of the heating element. ED 300 WT/E data sheet: 2000 W.",
+          "power_fan": "Fan in ventilation mode without the compressor. Estimate.",
+          "power_standby": "Controller at rest. Estimate.",
+          "house_power_entity": "Optional. Sensor for the current power of the whole house in W, e.g. from the inverter. Used to measure the compressor and heating element whenever they switch.",
+          "house_energy_today_entity": "Optional. Daily house consumption in kWh. Used for the heat pump’s share of the house consumption."
         }
       }
     }
@@ -144,6 +156,57 @@
           "air": "Air",
           "gas": "Hot gas",
           "tmin_rf": "Tmin RF"
+        }
+      },
+      "power": {
+        "name": "Power",
+        "state_attributes": {
+          "compressor": {
+            "name": "Compressor"
+          },
+          "heating_element": {
+            "name": "Heating element"
+          },
+          "base_load": {
+            "name": "Base load"
+          }
+        }
+      },
+      "energy_total": {
+        "name": "Energy"
+      },
+      "energy_compressor": {
+        "name": "Energy heat pump"
+      },
+      "energy_heating_element": {
+        "name": "Energy heating element"
+      },
+      "energy_today": {
+        "name": "Energy today"
+      },
+      "house_share_today": {
+        "name": "Share of house consumption today"
+      },
+      "measured_power_compressor": {
+        "name": "Measured compressor power",
+        "state_attributes": {
+          "measurements": {
+            "name": "Measurements"
+          },
+          "last": {
+            "name": "Last measurement"
+          }
+        }
+      },
+      "measured_power_heating_element": {
+        "name": "Measured heating element power",
+        "state_attributes": {
+          "measurements": {
+            "name": "Measurements"
+          },
+          "last": {
+            "name": "Last measurement"
+          }
         }
       }
     },
@@ -316,6 +379,9 @@
     "button": {
       "sync_clock": {
         "name": "Set device clock"
+      },
+      "apply_calibration": {
+        "name": "Apply measured power"
       }
     },
     "time": {
@@ -330,6 +396,9 @@
   "exceptions": {
     "invalid_option": {
       "message": "Invalid option: {option}"
+    },
+    "not_enough_measurements": {
+      "message": "Not enough measurements yet. At least {count} measurements of the compressor or heating element are needed."
     }
   }
 }

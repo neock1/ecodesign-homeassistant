@@ -264,3 +264,97 @@ async def test_ac_fan(hass: HomeAssistant, heat_pump) -> None:
     )
     assert heat_pump.holding(16) == 1
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_energy_and_calibration(hass: HomeAssistant, heat_pump) -> None:
+    """Power estimate, energy counters, house share and calibration."""
+    from datetime import timedelta
+
+    import pytest
+    from homeassistant.exceptions import HomeAssistantError
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    entry = await _setup(hass, heat_pump)
+    # Compressor and fan run: the fan is part of the compressor value.
+    assert hass.states.get("sensor.warmwasser_power").state == "400.0"
+    assert hass.states.get("sensor.warmwasser_measured_compressor_power") is None
+    assert hass.states.get("button.warmwasser_apply_measured_power") is None
+
+    hass.states.async_set("sensor.house", "900", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.house_today", "10", {"unit_of_measurement": "kWh"})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "scan_interval": 60,
+            "clock_sync": False,
+            "clock_max_drift": 60,
+            "house_power_entity": "sensor.house",
+            "house_energy_today_entity": "sensor.house_today",
+        },
+    )
+    await hass.async_block_till_done()
+    assert entry.options["power_compressor"] == 395
+    coordinator = entry.runtime_data
+    energy = coordinator.energy
+
+    # Energy: one hour with compressor + standby.
+    start = energy._last_time
+    for minutes in range(10, 61, 10):
+        energy.async_process(coordinator.data, start + timedelta(minutes=minutes))
+    assert energy.energy["compressor"] == pytest.approx(0.395)
+    assert energy.energy_total == pytest.approx(0.4)
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.warmwasser_energy_heat_pump").state == "0.395"
+    assert hass.states.get("sensor.warmwasser_energy_today").state == "0.4"
+    assert hass.states.get("sensor.warmwasser_share_of_house_consumption_today").state == "4.0"
+    # A gap longer than 15 minutes is not integrated.
+    energy.async_process(coordinator.data, start + timedelta(hours=3))
+    assert energy.energy_total == pytest.approx(0.4)
+
+    # Compressor switches off, the fan keeps running on its own (40 W).
+    # House load drops from 900 W to 520 W: compressor = 380 + 40 = 420 W.
+    heat_pump.set_input(9, 0)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.warmwasser_power").state == "45.0"
+    hass.states.async_set("sensor.house", "520", {"unit_of_measurement": "W"})
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+    await hass.async_block_till_done()
+    measured = hass.states.get("sensor.warmwasser_measured_compressor_power")
+    assert measured.state == "420.0"
+    assert measured.attributes["measurements"] == 1
+
+    # An implausible step (another load switched at the same time) is discarded.
+    heat_pump.set_input(9, 1)
+    await coordinator.async_refresh()
+    hass.states.async_set("sensor.house", "3000", {"unit_of_measurement": "W"})
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=62))
+    await hass.async_block_till_done()
+    assert len(energy.samples["compressor"]) == 1
+
+    # Applying needs enough measurements.
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "button",
+            "press",
+            {"entity_id": "button.warmwasser_apply_measured_power"},
+            blocking=True,
+        )
+    energy.samples["compressor"].extend([410, 430, 425, 415])
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.warmwasser_apply_measured_power"}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert entry.options["power_compressor"] == 420
+    assert entry.options["power_heater"] == 2000
+
+    # Counters and measurements survive the reload.
+    energy = entry.runtime_data.energy
+    assert energy.energy["compressor"] == pytest.approx(0.395)
+    assert len(energy.samples["compressor"]) == 5
+    assert await hass.config_entries.async_unload(entry.entry_id)

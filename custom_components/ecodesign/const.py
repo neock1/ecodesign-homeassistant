@@ -184,3 +184,32 @@ LANGUAGE_OPTIONS: Final[dict[int, str]] = {
     11: "croatian",
 }
 DEFROST_OPTIONS: Final[dict[int, str]] = {0: "air", 1: "gas", 2: "tmin_rf"}
+
+# ---------------------------------------------------------------------------
+# Estimated power consumption (options)
+# ---------------------------------------------------------------------------
+# The device has no power meter. Its consumption is estimated from the relay
+# states. Defaults from the ED 300 WT/E data sheet (compressor 0.395 kW,
+# auxiliary heater 2.0 kW); fan alone and standby are estimates.
+CONF_POWER_COMPRESSOR: Final = "power_compressor"
+CONF_POWER_HEATER: Final = "power_heater"
+CONF_POWER_FAN: Final = "power_fan"
+CONF_POWER_STANDBY: Final = "power_standby"
+CONF_HOUSE_POWER_ENTITY: Final = "house_power_entity"
+CONF_HOUSE_ENERGY_TODAY_ENTITY: Final = "house_energy_today_entity"
+
+DEFAULT_POWER_COMPRESSOR: Final = 395
+DEFAULT_POWER_HEATER: Final = 2000
+DEFAULT_POWER_FAN: Final = 40
+DEFAULT_POWER_STANDBY: Final = 5.0
+
+# Calibration against the house power meter
+CALIBRATION_DELAY: Final = 30  # seconds after a relay change was seen
+CALIBRATION_SAMPLES: Final = 20  # median over the last n measurements
+CALIBRATION_MIN_SAMPLES: Final = 5  # needed before a value can be applied
+CALIBRATION_HISTORY: Final = 600  # seconds of house power readings kept
+# Accept a measured step between these multiples of the configured power.
+CALIBRATION_MIN_RATIO: Final = 0.4
+CALIBRATION_MAX_RATIO: Final = 2.5
+# Do not integrate across gaps longer than this (e.g. connection lost).
+ENERGY_MAX_GAP: Final = 900  # seconds

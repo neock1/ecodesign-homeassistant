@@ -52,12 +52,24 @@
         "data": {
           "scan_interval": "Abfrageintervall",
           "clock_sync": "Geräteuhr automatisch stellen",
-          "clock_max_drift": "Erlaubte Abweichung der Uhr"
+          "clock_max_drift": "Erlaubte Abweichung der Uhr",
+          "power_compressor": "Leistung Kompressor",
+          "power_heater": "Leistung Heizstab",
+          "power_fan": "Leistung Lüfter allein",
+          "power_standby": "Leistung Standby",
+          "house_power_entity": "Hausverbrauch (Leistung)",
+          "house_energy_today_entity": "Hausverbrauch heute (Energie)"
         },
         "data_description": {
           "scan_interval": "Wie oft die Wärmepumpe abgefragt wird, in Sekunden (10–600). Die Geräteuhr wird nur einmal pro Stunde gelesen.",
           "clock_sync": "Stellt die Uhr der Wärmepumpe auf die Ortszeit von Home Assistant, sobald sie abweicht. Damit wird auch die Sommer-/Winterzeit übernommen. Höchstens einmal pro Tag.",
-          "clock_max_drift": "Abweichung in Sekunden, ab der die Uhr gestellt wird."
+          "clock_max_drift": "Abweichung in Sekunden, ab der die Uhr gestellt wird.",
+          "power_compressor": "Stromaufnahme, solange der Kompressor läuft (inklusive Lüfter). Datenblatt ED 300 WT/E: 395 W.",
+          "power_heater": "Stromaufnahme des Heizstabs. Datenblatt ED 300 WT/E: 2000 W.",
+          "power_fan": "Lüfter im Lüftungsbetrieb ohne Kompressor. Schätzwert.",
+          "power_standby": "Steuerung im Ruhezustand. Schätzwert.",
+          "house_power_entity": "Optional. Sensor für die aktuelle Leistung des ganzen Hauses in W, zum Beispiel vom Wechselrichter. Damit werden Kompressor und Heizstab bei jedem Schalten nachgemessen.",
+          "house_energy_today_entity": "Optional. Tageszähler des Hausverbrauchs in kWh. Damit wird der Anteil der Wärmepumpe am Hausverbrauch berechnet."
         }
       }
     }
@@ -144,6 +156,57 @@
           "air": "Luft",
           "gas": "Heißgas",
           "tmin_rf": "Tmin RF"
+        }
+      },
+      "power": {
+        "name": "Leistung",
+        "state_attributes": {
+          "compressor": {
+            "name": "Kompressor"
+          },
+          "heating_element": {
+            "name": "Heizstab"
+          },
+          "base_load": {
+            "name": "Grundlast"
+          }
+        }
+      },
+      "energy_total": {
+        "name": "Energie"
+      },
+      "energy_compressor": {
+        "name": "Energie Wärmepumpe"
+      },
+      "energy_heating_element": {
+        "name": "Energie Heizstab"
+      },
+      "energy_today": {
+        "name": "Energie heute"
+      },
+      "house_share_today": {
+        "name": "Anteil Hausverbrauch heute"
+      },
+      "measured_power_compressor": {
+        "name": "Gemessene Leistung Kompressor",
+        "state_attributes": {
+          "measurements": {
+            "name": "Messungen"
+          },
+          "last": {
+            "name": "Letzte Messung"
+          }
+        }
+      },
+      "measured_power_heating_element": {
+        "name": "Gemessene Leistung Heizstab",
+        "state_attributes": {
+          "measurements": {
+            "name": "Messungen"
+          },
+          "last": {
+            "name": "Letzte Messung"
+          }
         }
       }
     },
@@ -316,6 +379,9 @@
     "button": {
       "sync_clock": {
         "name": "Geräteuhr stellen"
+      },
+      "apply_calibration": {
+        "name": "Gemessene Leistung übernehmen"
       }
     },
     "time": {
@@ -330,6 +396,9 @@
   "exceptions": {
     "invalid_option": {
       "message": "Ungültige Option: {option}"
+    },
+    "not_enough_measurements": {
+      "message": "Noch zu wenige Messungen. Es werden mindestens {count} Messungen für Kompressor oder Heizstab gebraucht."
     }
   }
 }

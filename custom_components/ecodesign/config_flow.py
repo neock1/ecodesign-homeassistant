@@ -17,6 +17,8 @@ from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -31,10 +33,20 @@ from .const import (
     CONF_CLOCK_SYNC,
     CONF_DEVICE_ID,
     CONF_FRAMER,
+    CONF_HOUSE_ENERGY_TODAY_ENTITY,
+    CONF_HOUSE_POWER_ENTITY,
+    CONF_POWER_COMPRESSOR,
+    CONF_POWER_FAN,
+    CONF_POWER_HEATER,
+    CONF_POWER_STANDBY,
     DEFAULT_CLOCK_MAX_DRIFT,
     DEFAULT_CLOCK_SYNC,
     DEFAULT_DEVICE_ID,
     DEFAULT_PORT,
+    DEFAULT_POWER_COMPRESSOR,
+    DEFAULT_POWER_FAN,
+    DEFAULT_POWER_HEATER,
+    DEFAULT_POWER_STANDBY,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     FRAMER_RTU_OVER_TCP,
@@ -63,6 +75,38 @@ def _scan_interval_field(default: int) -> dict[Any, Any]:
             vol.Coerce(int),
         )
     }
+
+
+def _watts(maximum: float, step: float = 1) -> vol.All:
+    return vol.All(
+        NumberSelector(
+            NumberSelectorConfig(
+                min=0, max=maximum, step=step, unit_of_measurement="W", mode=NumberSelectorMode.BOX
+            )
+        ),
+        vol.Coerce(float),
+    )
+
+
+def _energy_fields(options: dict[str, Any]) -> dict[Any, Any]:
+    """Power values for the consumption estimate and the house meter sensors."""
+    fields: dict[Any, Any] = {}
+    for key, default, maximum, step in (
+        (CONF_POWER_COMPRESSOR, DEFAULT_POWER_COMPRESSOR, 2000, 1),
+        (CONF_POWER_HEATER, DEFAULT_POWER_HEATER, 5000, 1),
+        (CONF_POWER_FAN, DEFAULT_POWER_FAN, 500, 1),
+        (CONF_POWER_STANDBY, DEFAULT_POWER_STANDBY, 100, 0.5),
+    ):
+        fields[vol.Required(key, default=options.get(key, default))] = _watts(maximum, step)
+    for key, device_class in (
+        (CONF_HOUSE_POWER_ENTITY, "power"),
+        (CONF_HOUSE_ENERGY_TODAY_ENTITY, "energy"),
+    ):
+        # Optional with a suggested value, so the field can be cleared again.
+        fields[vol.Optional(key, description={"suggested_value": options.get(key)})] = (
+            EntitySelector(EntitySelectorConfig(domain="sensor", device_class=device_class))
+        )
+    return fields
 
 
 def _connection_schema(defaults: dict[str, Any], with_name: bool) -> vol.Schema:
@@ -211,6 +255,7 @@ class EcodesignOptionsFlow(OptionsFlow):
                         ),
                         vol.Coerce(int),
                     ),
+                    **_energy_fields(options),
                 }
             ),
         )

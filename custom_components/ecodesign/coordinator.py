@@ -29,6 +29,7 @@ from .const import (
     HR_RTC_SEC,
     HR_RTC_YEAR,
 )
+from .energy import EcodesignEnergy
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
             ),
         )
         self.client = client
+        self.energy = EcodesignEnergy(hass, entry)
         self._last_clock_sync: datetime | None = None
         self._last_clock_read: datetime | None = None
 
@@ -83,6 +85,7 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
                 if address in self.data.holding:
                     data.holding[address] = self.data.holding[address]
             data.clock_drift = self.data.clock_drift
+        self.energy.async_process(data, now)
         return data
 
     async def _async_auto_sync_clock(self, data: EcodesignData) -> None:

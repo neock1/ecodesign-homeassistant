@@ -31,12 +31,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcodesignConfigEntry) ->
         entry.data.get(CONF_FRAMER, FRAMER_TCP),
     )
     coordinator = EcodesignCoordinator(hass, entry, client)
+    await coordinator.energy.async_load()
     try:
         await coordinator.async_config_entry_first_refresh()
     except Exception:
         await client.close()
         raise
     entry.runtime_data = coordinator
+    coordinator.energy.async_start()
     if coordinator.has_ac_fan:
         _remove_ec_only_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -52,6 +54,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: EcodesignConfigEntry) -
     """Unload a config entry."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
+        await entry.runtime_data.energy.async_stop()
         await entry.runtime_data.client.close()
     return unloaded
 
