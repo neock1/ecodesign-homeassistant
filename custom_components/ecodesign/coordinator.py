@@ -33,6 +33,9 @@ _LOGGER = logging.getLogger(__name__)
 
 CLOCK_REGISTERS = range(HR_RTC_SEC, HR_RTC_YEAR + 1)
 
+# Indirection so tests can skip the wait for the next full minute.
+_sleep = asyncio.sleep
+
 type EcodesignConfigEntry = ConfigEntry[EcodesignCoordinator]
 
 
@@ -93,12 +96,22 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
         ):
             return
         _LOGGER.info("Device clock is off by %s s, setting it to the current time", drift)
+        # Also wait a day after a failed attempt instead of retrying every poll.
+        self._last_clock_sync = now
+        # Setting the clock waits for the next full minute, so do it in the
+        # background instead of holding up this update.
+        self.config_entry.async_create_background_task(
+            self.hass, self._async_auto_sync_task(data), "ecodesign_clock_sync"
+        )
+
+    async def _async_auto_sync_task(self, data: EcodesignData) -> None:
         try:
             await self._async_write_clock(data)
         except EcodesignError as err:
             _LOGGER.warning("Could not set the device clock: %s", err)
-        # Also wait a day after a failed attempt instead of retrying every poll.
-        self._last_clock_sync = now
+            return
+        self._last_clock_read = None
+        await self.async_request_refresh()
 
     def holding(self, address: int) -> int | None:
         """Return a holding register value."""
@@ -120,17 +133,20 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
         await self.async_request_refresh()
 
     async def _async_write_clock(self, data: EcodesignData) -> None:
-        # The device menu only lets you set hour and minute, so only the time of
-        # day is written; the date registers are left alone.
-        # Stay clear of a minute rollover while the registers are written one by one.
+        """Set hour, minute and second exactly at the next full minute.
+
+        The device menu only lets you set hour and minute, so only the time of
+        day is written; the date registers are left alone. Writing at a full
+        minute with seconds = 0 keeps the result exact even if the device
+        resets its seconds when the minute is written.
+        """
         now = dt_util.now()
-        if now.second >= 55:
-            await asyncio.sleep(60.5 - now.second - now.microsecond / 1e6)
-        now = dt_util.now()
+        target = (now + timedelta(minutes=1)).replace(second=0, microsecond=0)
+        await _sleep((target - now).total_seconds())
         for address, value in (
-            (HR_RTC_SEC, now.second),
-            (HR_RTC_MIN, now.minute),
-            (HR_RTC_HOUR, now.hour),
+            (HR_RTC_HOUR, target.hour),
+            (HR_RTC_MIN, target.minute),
+            (HR_RTC_SEC, 0),
         ):
             await self.client.async_write(address, value)
             data.holding[address] = value

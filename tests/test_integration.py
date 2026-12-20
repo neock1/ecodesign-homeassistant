@@ -182,10 +182,13 @@ async def test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
     """The button and the automatic sync write local time in the device's numbering."""
     await hass.config.async_set_time_zone("Europe/Berlin")
     fake_now = datetime(2026, 12, 21, 8, 15, 20, tzinfo=ZoneInfo("Europe/Berlin"))  # Monday
-    with patch(
-        "custom_components.ecodesign.coordinator.dt_util.now", return_value=fake_now
+    with (
+        patch("custom_components.ecodesign.coordinator.dt_util.now", return_value=fake_now),
+        patch("custom_components.ecodesign.coordinator._sleep") as sleep,
     ):
         await _test_clock_sync(hass, heat_pump)
+    # The clock is set exactly at the next full minute.
+    sleep.assert_called_with(40.0)
 
 
 async def _test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
@@ -197,10 +200,11 @@ async def _test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
     await hass.services.async_call(
         "button", "press", {"entity_id": "button.warmwasser_set_device_clock"}, blocking=True
     )
-    # Only seconds, minutes and hours are written; weekday and date stay untouched.
-    assert [heat_pump.holding(a) for a in range(103, 110)] == [20, 15, 8, 0, 20, 12, 26]
+    # Set to the next full minute (08:16:00); weekday and date stay untouched.
+    assert [heat_pump.holding(a) for a in range(103, 110)] == [0, 16, 8, 0, 20, 12, 26]
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.warmwasser_device_clock_deviation").state == "0"
+    # Read back after setting: the frozen "now" is 08:15:20, the device says 08:16:00.
+    assert hass.states.get("sensor.warmwasser_device_clock_deviation").state == "40"
 
     # Automatic sync after a daylight saving time like jump of one hour.
     heat_pump.holding_regs[105] = 9
@@ -211,6 +215,7 @@ async def _test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
     assert heat_pump.holding(105) == 8
 
     assert await hass.config_entries.async_unload(entry.entry_id)

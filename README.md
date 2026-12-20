@@ -57,7 +57,7 @@ Laut Anleitung hat die Uhr der Wärmepumpe keine Sommer-/Winterzeitumstellung un
 
 * Die Uhr der Pumpe wird nur **einmal pro Stunde** gelesen (alle anderen Werte im normalen Abfrageintervall). Nach dem Stellen wird sie sofort zur Kontrolle neu gelesen.
 * **Abweichung Geräteuhr** (Diagnose) zeigt in Sekunden, wie weit die Uhr vor (+) oder nach (−) geht. Verglichen wird nur die Uhrzeit: Ein Datum lässt sich an der Pumpe nicht einstellen und steht meist auf einem beliebigen Wert.
-* **Geräteuhr stellen** (Taste) schreibt die aktuelle Ortszeit von Home Assistant in die Wärmepumpe, und zwar wie im Gerätemenü nur Stunde, Minute und Sekunde. Datum und Wochentag bleiben unverändert.
+* **Geräteuhr stellen** (Taste) schreibt die Ortszeit von Home Assistant in die Wärmepumpe, und zwar wie im Gerätemenü nur Stunde und Minute (Sekunden = 0). Dazu wartet sie bis zum nächsten Minutenwechsel, das Stellen dauert also bis zu einer Minute. Datum und Wochentag bleiben unverändert.
 * **Automatisch:** Unter **Konfigurieren** „Geräteuhr automatisch stellen“ einschalten. Weicht die Uhr um mehr als die eingestellte Abweichung ab (Standard 60 s), wird sie beim nächsten stündlichen Lesen gestellt, höchstens einmal pro Tag. Nach einer Zeitumstellung kann es deshalb bis zu einem Tag dauern, bis die Uhr nachgezogen wird. Da Home Assistant die Ortszeit inklusive Sommerzeit kennt, wird die Zeitumstellung damit automatisch übernommen.
 
 Wer es lieber selbst steuert, lässt die Option aus und drückt die Taste per Automation, zum Beispiel täglich um 03:30 Uhr (nach einer Zeitumstellung):
