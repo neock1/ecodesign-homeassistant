@@ -8,7 +8,7 @@ Die Registertabelle stammt aus Kapitel 9.5 „Modbus-Parameter“ des EcoDesign-
 
 ## Voraussetzungen
 
-* RS485-zu-Ethernet-Gateway, an CN11 der Steuerung angeschlossen (Port 3 = B/Data−, Port 4 = A/Data+).
+* RS485-zu-Ethernet-Gateway, an CN11 der Steuerung angeschlossen (Port 3 = B/Data−, Port 4 = A/Data+). Alternativ ein USB-RS485-Adapter mit [mbusd](docs/mbusd.md).
 * Serielle Einstellungen am Gateway wie an der Wärmepumpe: 19200 Baud, 8 Datenbits, Parität Even, 1 Stoppbit (Wahlregler 5 Sekunden drücken, um die Werte abzulesen).
 * Am Gerät muss `ModbusAllowWrite` = 1 sein, sonst sind nur Lesezugriffe möglich.
 * Für die PV-Steuerung über Home Assistant muss der PV-Eingang der Wärmepumpe geschlossen sein (Drahtbrücke), siehe Doku von frankol.
@@ -28,9 +28,9 @@ Manuell: den Ordner `custom_components/ecodesign` nach `/config/custom_component
 | Feld | Bedeutung |
 | --- | --- |
 | Name | Gerätename in Home Assistant, davon leiten sich die Entitäts-IDs ab |
-| Host / Port | IP des Gateways, Port meist 502 |
+| Host / Port | IP des Gateways, Port meist 502 (bei mbusd z. B. 5020) |
 | Modbus-Geräteadresse | An der Wärmepumpe eingestellte Adresse (bei frankol z. B. 3) |
-| Protokoll | **Modbus TCP**, wenn das Gateway auf Modbus TCP umsetzt (Waveshare: Protokoll „Modbus TCP to RTU“). **RTU über TCP**, wenn das Gateway transparent arbeitet (Waveshare: „None“). |
+| Protokoll | **Modbus TCP**, wenn das Gateway auf Modbus TCP umsetzt (Waveshare: Protokoll „Modbus TCP to RTU“). **RTU über TCP**, wenn das Gateway transparent arbeitet (Waveshare: „None“). Mit mbusd immer **Modbus TCP**, siehe [docs/mbusd.md](docs/mbusd.md). |
 
 Das Abfrageintervall (Standard 30 s) lässt sich unter **Konfigurieren** ändern, die Verbindungsdaten über **Neu konfigurieren**.
 
