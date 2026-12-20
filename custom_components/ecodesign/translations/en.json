@@ -9,12 +9,14 @@
           "host": "Host",
           "port": "Port",
           "device_id": "Modbus device address",
-          "framer": "Protocol"
+          "framer": "Protocol",
+          "scan_interval": "Polling interval"
         },
         "data_description": {
           "host": "IP address or hostname of the Modbus TCP gateway (e.g. Waveshare RS485 to Ethernet).",
           "port": "TCP port of the gateway, usually 502.",
           "device_id": "Modbus address set on the heat pump (menu 'ModbusAdresse', 1–247).",
+          "scan_interval": "How often the heat pump is polled, in seconds (10–600). The device clock is read once per hour.",
           "framer": "Use 'Modbus TCP' if the gateway converts to Modbus TCP, 'RTU over TCP' if it forwards raw RTU frames (transparent mode)."
         }
       },
@@ -53,7 +55,7 @@
           "clock_max_drift": "Allowed clock deviation"
         },
         "data_description": {
-          "scan_interval": "How often the registers are read, in seconds.",
+          "scan_interval": "How often the heat pump is polled, in seconds (10–600). The device clock is read once per hour.",
           "clock_sync": "Set the device clock to Home Assistant's local time when it deviates. This also follows daylight saving time changes. At most once per day.",
           "clock_max_drift": "Deviation in seconds from which the clock is set."
         }

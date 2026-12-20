@@ -9,12 +9,14 @@
           "host": "Host",
           "port": "Port",
           "device_id": "Modbus-Geräteadresse",
-          "framer": "Protokoll"
+          "framer": "Protokoll",
+          "scan_interval": "Abfrageintervall"
         },
         "data_description": {
           "host": "IP-Adresse oder Hostname des Modbus-TCP-Gateways (z. B. Waveshare RS485 zu Ethernet).",
           "port": "TCP-Port des Gateways, meist 502.",
           "device_id": "An der Wärmepumpe eingestellte Modbus-Adresse (Menü „ModbusAdresse“, 1–247).",
+          "scan_interval": "Wie oft die Wärmepumpe abgefragt wird, in Sekunden (10–600). Die Geräteuhr wird nur einmal pro Stunde gelesen.",
           "framer": "„Modbus TCP“, wenn das Gateway auf Modbus TCP umsetzt, „RTU über TCP“, wenn es RTU-Frames transparent durchreicht."
         }
       },
@@ -53,7 +55,7 @@
           "clock_max_drift": "Erlaubte Abweichung der Uhr"
         },
         "data_description": {
-          "scan_interval": "Wie oft die Register gelesen werden, in Sekunden.",
+          "scan_interval": "Wie oft die Wärmepumpe abgefragt wird, in Sekunden (10–600). Die Geräteuhr wird nur einmal pro Stunde gelesen.",
           "clock_sync": "Stellt die Uhr der Wärmepumpe auf die Ortszeit von Home Assistant, sobald sie abweicht. Damit wird auch die Sommer-/Winterzeit übernommen. Höchstens einmal pro Tag.",
           "clock_max_drift": "Abweichung in Sekunden, ab der die Uhr gestellt wird."
         }

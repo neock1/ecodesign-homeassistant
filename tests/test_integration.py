@@ -36,6 +36,8 @@ async def _setup(hass: HomeAssistant, heat_pump) -> config_entries.ConfigEntry:
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert entry.options["scan_interval"] == 60
+    assert "scan_interval" not in entry.data
     return entry
 
 
@@ -138,6 +140,14 @@ async def test_entities_and_writes(hass: HomeAssistant, heat_pump) -> None:
     assert (3, 4, 30) in heat_pump.requests
     assert (3, 23, 1) in heat_pump.requests
     assert heat_pump.requests.count((4, 0, 19)) >= 1
+
+    # The device clock is read only once per hour, not on every poll.
+    assert heat_pump.requests.count((3, 103, 7)) == 1
+    drift = hass.states.get("sensor.warmwasser_device_clock_deviation").state
+    heat_pump.holding_regs[105] = (heat_pump.holding_regs[105] + 5) % 24
+    await entry.runtime_data.async_refresh()
+    assert heat_pump.requests.count((3, 103, 7)) == 1
+    assert hass.states.get("sensor.warmwasser_device_clock_deviation").state == drift
 
     # Polling picks up device-side changes.
     heat_pump.set_input(10, 1)

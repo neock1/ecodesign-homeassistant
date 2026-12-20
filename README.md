@@ -30,9 +30,10 @@ Manuell: den Ordner `custom_components/ecodesign` nach `/config/custom_component
 | Name | Gerätename in Home Assistant, davon leiten sich die Entitäts-IDs ab |
 | Host / Port | IP des Gateways, Port meist 502 (bei mbusd z. B. 5020) |
 | Modbus-Geräteadresse | An der Wärmepumpe eingestellte Adresse (bei frankol z. B. 3) |
+| Abfrageintervall | Wie oft die Pumpe abgefragt wird, 10–600 s, voreingestellt 60 s |
 | Protokoll | **Modbus TCP**, wenn das Gateway auf Modbus TCP umsetzt (Waveshare: Protokoll „Modbus TCP to RTU“). **RTU über TCP**, wenn das Gateway transparent arbeitet (Waveshare: „None“). Mit mbusd immer **Modbus TCP**, siehe [docs/mbusd.md](docs/mbusd.md). |
 
-Unter **Konfigurieren** lassen sich das Abfrageintervall (Standard 30 s) und der automatische Uhrabgleich einstellen, die Verbindungsdaten über **Neu konfigurieren**.
+Unter **Konfigurieren** lassen sich das Abfrageintervall und der automatische Uhrabgleich einstellen, die Verbindungsdaten über **Neu konfigurieren**.
 
 ## Entitäten
 
@@ -54,9 +55,10 @@ Die Abtauart wird nur angezeigt und lässt sich nicht ändern, weil das Handbuch
 
 Laut Anleitung hat die Uhr der Wärmepumpe keine Sommer-/Winterzeitumstellung und kann bis zu 1 Stunde im Jahr abweichen. Weil das Zeitprogramm nach dieser Uhr schaltet, verschiebt es sich sonst über das Jahr.
 
+* Die Uhr der Pumpe wird nur **einmal pro Stunde** gelesen (alle anderen Werte im normalen Abfrageintervall). Nach dem Stellen wird sie sofort zur Kontrolle neu gelesen.
 * **Abweichung Geräteuhr** (Diagnose) zeigt in Sekunden, wie weit die Uhr vor (+) oder nach (−) geht. Verglichen wird nur die Uhrzeit: Ein Datum lässt sich an der Pumpe nicht einstellen und steht meist auf einem beliebigen Wert.
 * **Geräteuhr stellen** (Taste) schreibt die aktuelle Ortszeit von Home Assistant in die Wärmepumpe, und zwar wie im Gerätemenü nur Stunde, Minute und Sekunde. Datum und Wochentag bleiben unverändert.
-* **Automatisch:** Unter **Konfigurieren** „Geräteuhr automatisch stellen“ einschalten. Weicht die Uhr um mehr als die eingestellte Abweichung ab (Standard 60 s), wird sie gestellt, höchstens einmal pro Tag. Nach einer Zeitumstellung kann es deshalb bis zu einem Tag dauern, bis die Uhr nachgezogen wird. Da Home Assistant die Ortszeit inklusive Sommerzeit kennt, wird die Zeitumstellung damit automatisch übernommen.
+* **Automatisch:** Unter **Konfigurieren** „Geräteuhr automatisch stellen“ einschalten. Weicht die Uhr um mehr als die eingestellte Abweichung ab (Standard 60 s), wird sie beim nächsten stündlichen Lesen gestellt, höchstens einmal pro Tag. Nach einer Zeitumstellung kann es deshalb bis zu einem Tag dauern, bis die Uhr nachgezogen wird. Da Home Assistant die Ortszeit inklusive Sommerzeit kennt, wird die Zeitumstellung damit automatisch übernommen.
 
 Wer es lieber selbst steuert, lässt die Option aus und drückt die Taste per Automation, zum Beispiel täglich um 03:30 Uhr (nach einer Zeitumstellung):
 

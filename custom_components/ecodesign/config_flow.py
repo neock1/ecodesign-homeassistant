@@ -39,12 +39,30 @@ from .const import (
     DOMAIN,
     FRAMER_RTU_OVER_TCP,
     FRAMER_TCP,
+    MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_NAME = "EcoDesign"
+
+
+def _scan_interval_field(default: int) -> dict[Any, Any]:
+    default = min(max(default, MIN_SCAN_INTERVAL), MAX_SCAN_INTERVAL)
+    return {
+        vol.Required(CONF_SCAN_INTERVAL, default=default): vol.All(
+            NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_SCAN_INTERVAL,
+                    max=MAX_SCAN_INTERVAL,
+                    unit_of_measurement="s",
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+            vol.Coerce(int),
+        )
+    }
 
 
 def _connection_schema(defaults: dict[str, Any], with_name: bool) -> vol.Schema:
@@ -75,6 +93,8 @@ def _connection_schema(defaults: dict[str, Any], with_name: bool) -> vol.Schema:
             ),
         }
     )
+    if with_name:
+        fields.update(_scan_interval_field(defaults.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)))
     return vol.Schema(fields)
 
 
@@ -105,8 +125,12 @@ class EcodesignConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             errors = await self._async_try_connect(user_input)
             if not errors:
-                name = user_input.pop(CONF_NAME)
-                return self.async_create_entry(title=name, data=user_input)
+                data = dict(user_input)
+                name = data.pop(CONF_NAME)
+                scan_interval = data.pop(CONF_SCAN_INTERVAL)
+                return self.async_create_entry(
+                    title=name, data=data, options={CONF_SCAN_INTERVAL: scan_interval}
+                )
         return self.async_show_form(
             step_id="user",
             data_schema=_connection_schema(user_input or {}, with_name=True),
@@ -169,17 +193,7 @@ class EcodesignOptionsFlow(OptionsFlow):
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_SCAN_INTERVAL, default=current): vol.All(
-                        NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_SCAN_INTERVAL,
-                                max=3600,
-                                unit_of_measurement="s",
-                                mode=NumberSelectorMode.BOX,
-                            )
-                        ),
-                        vol.Coerce(int),
-                    ),
+                    **_scan_interval_field(current),
                     vol.Required(
                         CONF_CLOCK_SYNC, default=options.get(CONF_CLOCK_SYNC, DEFAULT_CLOCK_SYNC)
                     ): BooleanSelector(),

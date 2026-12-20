@@ -20,8 +20,9 @@ FRAMER_RTU_OVER_TCP: Final = "rtuovertcp"
 
 DEFAULT_PORT: Final = 502
 DEFAULT_DEVICE_ID: Final = 1
-DEFAULT_SCAN_INTERVAL: Final = 30
-MIN_SCAN_INTERVAL: Final = 5
+DEFAULT_SCAN_INTERVAL: Final = 60
+MIN_SCAN_INTERVAL: Final = 10
+MAX_SCAN_INTERVAL: Final = 600
 DEFAULT_TIMEOUT: Final = 5
 
 CONF_CLOCK_SYNC: Final = "clock_sync"
@@ -29,6 +30,7 @@ CONF_CLOCK_MAX_DRIFT: Final = "clock_max_drift"
 DEFAULT_CLOCK_SYNC: Final = False
 DEFAULT_CLOCK_MAX_DRIFT: Final = 60  # seconds
 CLOCK_SYNC_MIN_INTERVAL: Final = 86400  # at most one automatic sync per day
+CLOCK_READ_INTERVAL: Final = 3600  # the device clock is read once per hour
 
 # ---------------------------------------------------------------------------
 # Holding registers (function 3 read / function 6 write)
