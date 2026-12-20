@@ -18,6 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     DEFROST_OPTIONS,
+    EC_ONLY_KEYS,
     HR_DEFROST,
     IR_ALARM,
     IR_FAN_OUTPUT,
@@ -160,7 +161,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors."""
     coordinator = entry.runtime_data
-    async_add_entities(EcodesignSensor(coordinator, desc) for desc in SENSORS)
+    async_add_entities(
+        EcodesignSensor(coordinator, d)
+        for d in SENSORS
+        if not (coordinator.has_ac_fan and d.key in EC_ONLY_KEYS)
+    )
 
 
 class EcodesignSensor(EcodesignEntity, SensorEntity):

@@ -19,7 +19,6 @@ from .const import (
     HOLIDAY_OPTIONS,
     HR_FAN_PAUSE,
     HR_FAN_SPEED_HP,
-    HR_FAN_TYPE,
     HR_HOLIDAY,
     HR_LANGUAGE,
     HR_LEGIONELLA,
@@ -30,7 +29,8 @@ from .const import (
     LEGIONELLA_OPTIONS,
     OPERATING_MODES,
     PV_MODE_OPTIONS,
-    VENTILATION_OPTIONS,
+    VENTILATION_AC_OPTIONS,
+    VENTILATION_EC_OPTIONS,
 )
 from .coordinator import EcodesignConfigEntry, EcodesignCoordinator
 from .entity import EcodesignEntity
@@ -39,9 +39,11 @@ PARALLEL_UPDATES = 1
 
 
 def _fan_speed_options(coordinator: EcodesignCoordinator) -> dict[int, str]:
-    if coordinator.holding(HR_FAN_TYPE) == 0:
-        return FAN_SPEED_AC_OPTIONS
-    return FAN_SPEED_EC_OPTIONS
+    return FAN_SPEED_AC_OPTIONS if coordinator.has_ac_fan else FAN_SPEED_EC_OPTIONS
+
+
+def _ventilation_options(coordinator: EcodesignCoordinator) -> dict[int, str]:
+    return VENTILATION_AC_OPTIONS if coordinator.has_ac_fan else VENTILATION_EC_OPTIONS
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -70,7 +72,7 @@ SELECTS: tuple[EcodesignSelectDescription, ...] = (
         key="ventilation",
         translation_key="ventilation",
         address=HR_VENTILATION,
-        value_map=VENTILATION_OPTIONS,
+        value_map_fn=_ventilation_options,
     ),
     EcodesignSelectDescription(
         key="fan_speed_heat_pump",

@@ -23,6 +23,7 @@ from .const import (
     DEFAULT_CLOCK_SYNC,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    HR_FAN_TYPE,
     HR_RTC_HOUR,
     HR_RTC_MIN,
     HR_RTC_SEC,
@@ -112,6 +113,11 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
             return
         self._last_clock_read = None
         await self.async_request_refresh()
+
+    @property
+    def has_ac_fan(self) -> bool:
+        """Return True if the device reports an AC fan (register VrntTyp = 0)."""
+        return self.holding(HR_FAN_TYPE) == 0
 
     def holding(self, address: int) -> int | None:
         """Return a holding register value."""

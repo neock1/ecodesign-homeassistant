@@ -141,7 +141,11 @@ OPERATING_MODES: Final[dict[int, str]] = {
 LEGIONELLA_OPTIONS: Final[dict[int, str]] = {0: "off", 1: "t60", 2: "t65"}
 FAN_SPEED_AC_OPTIONS: Final[dict[int, str]] = {0: "low", 1: "high"}
 FAN_SPEED_EC_OPTIONS: Final[dict[int, str]] = {0: "off", 1: "low", 2: "mid", 3: "high"}
-VENTILATION_OPTIONS: Final[dict[int, str]] = {0: "off", 1: "low", 2: "mid", 3: "high"}
+VENTILATION_EC_OPTIONS: Final[dict[int, str]] = {0: "off", 1: "low", 2: "mid", 3: "high"}
+VENTILATION_AC_OPTIONS: Final[dict[int, str]] = {0: "off", 1: "low", 2: "high"}
+
+# Entities that only make sense with an EC fan (removed when the device reports an AC fan).
+EC_ONLY_KEYS: Final = ("ec_fan_level_1", "ec_fan_level_2", "ec_fan_level_3", "fan_output")
 PV_MODE_OPTIONS: Final[dict[int, str]] = {
     0: "off",
     1: "heat_pump",

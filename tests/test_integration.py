@@ -78,6 +78,14 @@ async def test_entities_and_writes(hass: HomeAssistant, heat_pump) -> None:
     assert hass.states.get("select.warmwasser_heat_pump_fan_speed").state == "mid"
     assert hass.states.get("number.warmwasser_target_temperature").state == "52"
     assert hass.states.get("switch.warmwasser_boost").state == "off"
+    # EC fan: EC-only entities exist, KWL offers all four levels.
+    assert hass.states.get("number.warmwasser_ec_fan_level_1").state == "40"
+    assert hass.states.get("select.warmwasser_ventilation_kwl").attributes["options"] == [
+        "off",
+        "low",
+        "mid",
+        "high",
+    ]
     assert hass.states.get("time.warmwasser_timer_start").state == "06:30:00"
 
     wh = hass.states.get("water_heater.warmwasser")
@@ -218,4 +226,41 @@ async def _test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
     await hass.async_block_till_done()
     assert heat_pump.holding(105) == 8
 
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_ac_fan(hass: HomeAssistant, heat_pump) -> None:
+    """With an AC fan, EC-only entities are not created and old ones are removed."""
+    heat_pump.holding_regs[29] = 0  # VrntTyp = AC
+    heat_pump.holding_regs[15] = 1  # WP_LS = high
+    heat_pump.holding_regs[16] = 2  # KWL = high (AC numbering)
+
+    # An EC entity left over from an earlier version.
+    registry = er.async_get(hass)
+    entry = await _setup(hass, heat_pump)
+    registry.async_get_or_create(
+        "number", DOMAIN, f"{entry.entry_id}_ec_fan_level_1", config_entry=entry
+    )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert (
+        registry.async_get_entity_id("number", DOMAIN, f"{entry.entry_id}_ec_fan_level_1") is None
+    )
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_fan_output") is None
+
+    ventilation = hass.states.get("select.warmwasser_ventilation_kwl")
+    assert ventilation.attributes["options"] == ["off", "low", "high"]
+    assert ventilation.state == "high"
+    fan = hass.states.get("select.warmwasser_heat_pump_fan_speed")
+    assert fan.attributes["options"] == ["low", "high"]
+    assert fan.state == "high"
+
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.warmwasser_ventilation_kwl", "option": "low"},
+        blocking=True,
+    )
+    assert heat_pump.holding(16) == 1
     assert await hass.config_entries.async_unload(entry.entry_id)

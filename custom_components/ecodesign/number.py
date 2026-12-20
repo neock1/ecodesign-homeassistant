@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    EC_ONLY_KEYS,
     HR_EC_LEVEL1,
     HR_EC_LEVEL2,
     HR_EC_LEVEL3,
@@ -110,7 +111,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up numbers."""
     coordinator = entry.runtime_data
-    async_add_entities(EcodesignNumber(coordinator, d) for d in NUMBERS)
+    async_add_entities(
+        EcodesignNumber(coordinator, d)
+        for d in NUMBERS
+        if not (coordinator.has_ac_fan and d.key in EC_ONLY_KEYS)
+    )
 
 
 class EcodesignNumber(EcodesignEntity, NumberEntity):

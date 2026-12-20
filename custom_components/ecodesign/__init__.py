@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from .api import EcodesignClient
-from .const import CONF_DEVICE_ID, CONF_FRAMER, FRAMER_TCP
+from .const import CONF_DEVICE_ID, CONF_FRAMER, DOMAIN, EC_ONLY_KEYS, FRAMER_TCP
 from .coordinator import EcodesignConfigEntry, EcodesignCoordinator
 
 PLATFORMS: list[Platform] = [
@@ -36,6 +37,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcodesignConfigEntry) ->
         await client.close()
         raise
     entry.runtime_data = coordinator
+    if coordinator.has_ac_fan:
+        _remove_ec_only_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
@@ -51,3 +54,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: EcodesignConfigEntry) -
     if unloaded:
         await entry.runtime_data.client.close()
     return unloaded
+
+
+def _remove_ec_only_entities(hass: HomeAssistant, entry: EcodesignConfigEntry) -> None:
+    """Remove EC fan entities left over from earlier versions on devices with an AC fan."""
+    registry = er.async_get(hass)
+    for platform in (Platform.NUMBER, Platform.SENSOR):
+        for key in EC_ONLY_KEYS:
+            entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{key}")
+            if entity_id:
+                registry.async_remove(entity_id)

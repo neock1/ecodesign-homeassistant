@@ -41,13 +41,15 @@ Unter **Konfigurieren** lassen sich das Abfrageintervall und der automatische Uh
 
 | Typ | Entitäten |
 | --- | --- |
-| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung %, Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Abtauart (nur lesend), Abweichung Geräteuhr, Uhrzeit der Pumpe (deaktiviert) |
+| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung % (nur EC-Lüfter), Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Abtauart (nur lesend), Abweichung Geräteuhr, Uhrzeit der Pumpe (deaktiviert) |
 | Binärsensor | Kompressor, Heizstab, Kessel, Lüfter, Magnetventil, Relais Kondensator, Pressostat, PV-/Smart-Grid-Kontakt, Alarm |
 | Auswahl | Betriebsart, PV-Modus, Wohnraumlüftung (KWL), Lüfterstufe Wärmepumpe (AC/EC automatisch), Ferien, Legionellenschutz, Lüftungspause, Display-Sprache (deaktiviert) |
-| Zahl | Solltemperatur, PV-Solltemperatur WP / EL, Tmin 2. Wärmequelle, Frostschutz T2min, Tmin RL, Tmax, Abwesenheitstage, Legionellen-Intervall, EC-Lüfterstufen 1–3 |
+| Zahl | Solltemperatur, PV-Solltemperatur WP / EL, Tmin 2. Wärmequelle, Frostschutz T2min, Tmin RL, Tmax, Abwesenheitstage, Legionellen-Intervall, EC-Lüfterstufen 1–3 (nur EC-Lüfter) |
 | Schalter | Boost, Zeitprogramm, Anode (deaktiviert) |
 | Zeit | Zeitprogramm Start, Zeitprogramm Ende |
 | Taste | Geräteuhr stellen |
+
+Die Integration liest den Lüftertyp der Pumpe (Parameter „VrntTyp“). Bei einem **AC-Lüfter** (z. B. ED 300 WTE) gibt es nur die Stufen Niedrig und Hoch; die EC-Lüfterstufen 1–3 und die Lüfteransteuerung werden dann nicht angelegt, und Wohnraumlüftung bzw. Lüfterstufe bieten nur Aus/Niedrig/Hoch an. Bei einem **EC-Lüfter** (KWL-Modelle) stehen alle Stufen zur Verfügung; die EC-Lüfterstufen legen fest, mit wie viel Prozent der Lüfter in Stufe 1, 2 und 3 läuft.
 
 Die Abtauart wird nur angezeigt und lässt sich nicht ändern, weil das Handbuch ausdrücklich davon abrät („Bitte nicht verändern“).
 
