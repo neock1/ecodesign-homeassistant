@@ -40,7 +40,7 @@ Unter **Konfigurieren** lassen sich das Abfrageintervall (Standard 30 s) und der
 
 | Typ | Entitäten |
 | --- | --- |
-| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung %, Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Abtauart (nur lesend), Abweichung Geräteuhr, Geräteuhr (deaktiviert) |
+| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung %, Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Abtauart (nur lesend), Abweichung Geräteuhr, Uhrzeit der Pumpe (deaktiviert) |
 | Binärsensor | Kompressor, Heizstab, Kessel, Lüfter, Magnetventil, Relais Kondensator, Pressostat, PV-/Smart-Grid-Kontakt, Alarm |
 | Auswahl | Betriebsart, PV-Modus, Wohnraumlüftung (KWL), Lüfterstufe Wärmepumpe (AC/EC automatisch), Ferien, Legionellenschutz, Lüftungspause, Display-Sprache (deaktiviert) |
 | Zahl | Solltemperatur, PV-Solltemperatur WP / EL, Tmin 2. Wärmequelle, Frostschutz T2min, Tmin RL, Tmax, Abwesenheitstage, Legionellen-Intervall, EC-Lüfterstufen 1–3 |
@@ -52,10 +52,10 @@ Die Abtauart wird nur angezeigt und lässt sich nicht ändern, weil das Handbuch
 
 ## Uhrzeit der Wärmepumpe
 
-Die Uhr der Wärmepumpe läuft mit der Zeit ab und kennt keine Sommer- und Winterzeit. Weil das Zeitprogramm nach dieser Uhr schaltet, verschiebt es sich sonst über das Jahr.
+Laut Anleitung hat die Uhr der Wärmepumpe keine Sommer-/Winterzeitumstellung und kann bis zu 1 Stunde im Jahr abweichen. Weil das Zeitprogramm nach dieser Uhr schaltet, verschiebt es sich sonst über das Jahr.
 
-* **Abweichung Geräteuhr** (Diagnose) zeigt in Sekunden, wie weit die Uhr vor (+) oder nach (−) geht.
-* **Geräteuhr stellen** (Taste) schreibt die aktuelle Ortszeit von Home Assistant in die Wärmepumpe.
+* **Abweichung Geräteuhr** (Diagnose) zeigt in Sekunden, wie weit die Uhr vor (+) oder nach (−) geht. Verglichen wird nur die Uhrzeit: Ein Datum lässt sich an der Pumpe nicht einstellen und steht meist auf einem beliebigen Wert.
+* **Geräteuhr stellen** (Taste) schreibt die aktuelle Ortszeit von Home Assistant in die Wärmepumpe, und zwar wie im Gerätemenü nur Stunde, Minute und Sekunde. Datum und Wochentag bleiben unverändert.
 * **Automatisch:** Unter **Konfigurieren** „Geräteuhr automatisch stellen“ einschalten. Weicht die Uhr um mehr als die eingestellte Abweichung ab (Standard 60 s), wird sie gestellt, höchstens einmal pro Tag. Nach einer Zeitumstellung kann es deshalb bis zu einem Tag dauern, bis die Uhr nachgezogen wird. Da Home Assistant die Ortszeit inklusive Sommerzeit kennt, wird die Zeitumstellung damit automatisch übernommen.
 
 Wer es lieber selbst steuert, lässt die Option aus und drückt die Taste per Automation, zum Beispiel täglich um 03:30 Uhr (nach einer Zeitumstellung):
@@ -72,8 +72,6 @@ actions:
 ```
 
 Die Entitäts-ID hängt vom Gerätenamen ab und steht in den Entitätseinstellungen.
-
-Die Nummerierung des Wochentags (Register 106) beschreibt das Handbuch nicht. Die Integration leitet sie aus dem Datum und Wochentag ab, die die Wärmepumpe meldet. Passt keine bekannte Zählweise, bleibt der Wochentag unverändert.
 
 ## Umstieg von der YAML-Lösung
 

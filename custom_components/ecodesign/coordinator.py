@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_SCAN_INTERVAL
@@ -22,13 +22,9 @@ from .const import (
     DEFAULT_CLOCK_SYNC,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
-    HR_RTC_DATE,
-    HR_RTC_DAY,
     HR_RTC_HOUR,
     HR_RTC_MIN,
-    HR_RTC_MONTH,
     HR_RTC_SEC,
-    HR_RTC_YEAR,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -103,24 +99,18 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
         await self.async_request_refresh()
 
     async def _async_write_clock(self, data: EcodesignData) -> None:
+        # The device menu only lets you set hour and minute, so only the time of
+        # day is written; the date registers are left alone.
         # Stay clear of a minute rollover while the registers are written one by one.
         now = dt_util.now()
         if now.second >= 55:
             await asyncio.sleep(60.5 - now.second - now.microsecond / 1e6)
         now = dt_util.now()
-        year_reg = data.holding.get(HR_RTC_YEAR)
-        year = now.year if year_reg is not None and year_reg >= 100 else now.year % 100
-        values = [
+        for address, value in (
             (HR_RTC_SEC, now.second),
             (HR_RTC_MIN, now.minute),
             (HR_RTC_HOUR, now.hour),
-            (HR_RTC_DATE, now.day),
-            (HR_RTC_MONTH, now.month),
-            (HR_RTC_YEAR, year),
-        ]
-        if (weekday := weekday_value(data, now)) is not None:
-            values.append((HR_RTC_DAY, weekday))
-        for address, value in values:
+        ):
             await self.client.async_write(address, value)
             data.holding[address] = value
 
@@ -135,56 +125,31 @@ class EcodesignCoordinator(DataUpdateCoordinator[EcodesignData]):
         await self.async_request_refresh()
 
 
-# Possible weekday numberings of the device clock, as functions of
-# Python's weekday() (Monday = 0).
-_WEEKDAY_CONVENTIONS = (
-    lambda wd: wd,  # Monday = 0
-    lambda wd: wd + 1,  # Monday = 1
-    lambda wd: (wd + 1) % 7,  # Sunday = 0
-    lambda wd: (wd + 1) % 7 + 1,  # Sunday = 1
-)
-
-
-def device_time(data: EcodesignData | None) -> datetime | None:
-    """Return the device clock as an aware datetime in Home Assistant's time zone."""
+def device_time_of_day(data: EcodesignData | None) -> time | None:
+    """Return the device clock's time of day."""
     if data is None:
         return None
-    regs = [
-        data.holding.get(a)
-        for a in (HR_RTC_YEAR, HR_RTC_MONTH, HR_RTC_DATE, HR_RTC_HOUR, HR_RTC_MIN, HR_RTC_SEC)
-    ]
-    if any(r is None for r in regs):
+    hour = data.holding.get(HR_RTC_HOUR)
+    minute = data.holding.get(HR_RTC_MIN)
+    second = data.holding.get(HR_RTC_SEC)
+    if hour is None or minute is None or second is None:
         return None
-    year, month, day, hour, minute, second = regs
-    if year < 100:
-        year += 2000
     try:
-        return datetime(
-            year, month, day, hour, minute, second, tzinfo=dt_util.get_default_time_zone()
-        )
+        return time(hour, minute, second)
     except ValueError:
         return None
 
 
 def clock_drift(data: EcodesignData | None) -> int | None:
-    """Return how many seconds the device clock is ahead (+) or behind (-)."""
-    device = device_time(data)
+    """Return how many seconds the device clock is ahead (+) or behind (-).
+
+    Only the time of day is compared, because the date cannot be set on the
+    device and is usually wrong. The result is folded into -12 h .. +12 h.
+    """
+    device = device_time_of_day(data)
     if device is None:
         return None
-    return round((device - dt_util.now()).total_seconds())
-
-
-def weekday_value(data: EcodesignData, now: datetime) -> int | None:
-    """Return the weekday register value for now, in the device's own numbering.
-
-    The manual does not say how the weekday is numbered, so the numbering is
-    derived from the date and weekday the device currently reports.
-    """
-    device = device_time(data)
-    current = data.holding.get(HR_RTC_DAY)
-    if device is None or current is None:
-        return None
-    for convention in _WEEKDAY_CONVENTIONS:
-        if convention(device.weekday()) == current:
-            return convention(now.weekday())
-    return None
+    now = dt_util.now()
+    device_seconds = device.hour * 3600 + device.minute * 60 + device.second
+    now_seconds = now.hour * 3600 + now.minute * 60 + now.second
+    return (device_seconds - now_seconds + 43200) % 86400 - 43200

@@ -181,13 +181,14 @@ async def test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
 async def _test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
     entry = await _setup(hass, heat_pump)
 
-    # Device says Sunday 2026-12-20 12:30:05, i.e. 71 115 s behind.
-    assert hass.states.get("sensor.warmwasser_device_clock_deviation").state == "-71115"
+    # Device clock says 12:30:05, 4 h 14 min 45 s ahead of 08:15:20. The date is ignored.
+    assert hass.states.get("sensor.warmwasser_device_clock_deviation").state == "15285"
 
     await hass.services.async_call(
         "button", "press", {"entity_id": "button.warmwasser_set_device_clock"}, blocking=True
     )
-    assert [heat_pump.holding(a) for a in range(103, 110)] == [20, 15, 8, 1, 21, 12, 26]
+    # Only seconds, minutes and hours are written; weekday and date stay untouched.
+    assert [heat_pump.holding(a) for a in range(103, 110)] == [20, 15, 8, 0, 20, 12, 26]
     await hass.async_block_till_done()
     assert hass.states.get("sensor.warmwasser_device_clock_deviation").state == "0"
 
