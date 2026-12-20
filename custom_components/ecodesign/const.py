@@ -213,3 +213,22 @@ CALIBRATION_MIN_RATIO: Final = 0.4
 CALIBRATION_MAX_RATIO: Final = 2.5
 # Do not integrate across gaps longer than this (e.g. connection lost).
 ENERGY_MAX_GAP: Final = 900  # seconds
+
+# ---------------------------------------------------------------------------
+# Estimated heat output
+# ---------------------------------------------------------------------------
+# Heat of each compressor run from the rise of the tank temperature T2:
+# volume x 1.163 Wh/(l*K) x rise + standing losses over the run time.
+CONF_TANK_VOLUME: Final = "tank_volume"
+CONF_STANDING_LOSS: Final = "standing_loss"
+DEFAULT_TANK_VOLUME: Final = 296  # l, ED 300 WT/E
+DEFAULT_STANDING_LOSS: Final = 20  # W, ED 300 data sheet (WPZ Buchs)
+DEFAULT_COP: Final = 3.32  # data sheet, used until enough runs were measured
+WATER_HEAT_CAPACITY: Final = 1.163  # Wh/(l*K)
+COP_SAMPLES: Final = 20  # median over the last n clean runs
+COP_MIN_SAMPLES: Final = 3  # use the measured median from this many runs on
+RUN_MIN_DURATION: Final = 600  # s, shorter runs are not evaluated
+RUN_MIN_RISE: Final = 2.0  # K
+RUN_DRAW_OFF_DROP: Final = 0.5  # K below the maximum during a run = hot water was drawn
+COP_MIN: Final = 1.0
+COP_MAX: Final = 8.0

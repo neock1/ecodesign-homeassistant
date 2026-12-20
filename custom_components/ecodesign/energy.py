@@ -38,15 +38,29 @@ from .const import (
     CONF_POWER_FAN,
     CONF_POWER_HEATER,
     CONF_POWER_STANDBY,
+    CONF_STANDING_LOSS,
+    CONF_TANK_VOLUME,
+    COP_MAX,
+    COP_MIN,
+    COP_MIN_SAMPLES,
+    COP_SAMPLES,
+    DEFAULT_COP,
     DEFAULT_POWER_COMPRESSOR,
     DEFAULT_POWER_FAN,
     DEFAULT_POWER_HEATER,
     DEFAULT_POWER_STANDBY,
+    DEFAULT_STANDING_LOSS,
+    DEFAULT_TANK_VOLUME,
     DOMAIN,
     ENERGY_MAX_GAP,
     IR_RELAY_COMPRESSOR,
     IR_RELAY_FAN,
     IR_RELAY_HEATING_ELEMENT,
+    IR_T2_WATER,
+    RUN_DRAW_OFF_DROP,
+    RUN_MIN_DURATION,
+    RUN_MIN_RISE,
+    WATER_HEAT_CAPACITY,
 )
 
 if TYPE_CHECKING:
@@ -84,6 +98,24 @@ class Relays:
         return cls(*(bool(v) for v in values))
 
 
+def water_temperature(data: EcodesignData | None) -> float | None:
+    """Return the tank temperature T2 in °C."""
+    if data is None or (raw := data.input.get(IR_T2_WATER)) is None:
+        return None
+    return raw / 10
+
+
+@dataclass
+class Run:
+    """A compressor run being evaluated."""
+
+    start: datetime
+    start_temperature: float
+    start_energy: float
+    max_temperature: float
+    spoiled: bool = False
+
+
 class EcodesignEnergy:
     """Power estimate, energy counters and calibration for one device."""
 
@@ -102,6 +134,12 @@ class EcodesignEnergy:
             PART_HEATER: deque(maxlen=CALIBRATION_SAMPLES),
         }
         self.relays: Relays | None = None
+        # Heat
+        self.heat = 0.0
+        self.heat_today = 0.0
+        self.cop_samples: deque[float] = deque(maxlen=COP_SAMPLES)
+        self.last_run: dict[str, Any] | None = None
+        self._run: Run | None = None
         self._last_time: datetime | None = None
         self._house: deque[tuple[datetime, float]] = deque()
         self._pending: CALLBACK_TYPE | None = None
@@ -129,6 +167,14 @@ class EcodesignEnergy:
     @property
     def power_standby(self) -> float:
         return self._option(CONF_POWER_STANDBY, DEFAULT_POWER_STANDBY)
+
+    @property
+    def tank_volume(self) -> float:
+        return self._option(CONF_TANK_VOLUME, DEFAULT_TANK_VOLUME)
+
+    @property
+    def standing_loss(self) -> float:
+        return self._option(CONF_STANDING_LOSS, DEFAULT_STANDING_LOSS)
 
     @property
     def house_power_entity(self) -> str | None:
@@ -173,6 +219,11 @@ class EcodesignEnergy:
         for part, values in stored.get("samples", {}).items():
             if part in self.samples:
                 self.samples[part].extend(float(v) for v in values)
+        self.heat = float(stored.get("heat", 0.0))
+        if self._today is not None:
+            self.heat_today = float(stored.get("heat_today", 0.0))
+        self.cop_samples.extend(float(v) for v in stored.get("cop_samples", []))
+        self.last_run = stored.get("last_run")
 
     @callback
     def async_start(self) -> None:
@@ -198,6 +249,10 @@ class EcodesignEnergy:
             "today": self._today.isoformat() if self._today else None,
             "energy_today": self.energy_today,
             "samples": {part: list(values) for part, values in self.samples.items()},
+            "heat": self.heat,
+            "heat_today": self.heat_today,
+            "cop_samples": list(self.cop_samples),
+            "last_run": self.last_run,
         }
 
     @callback
@@ -235,10 +290,19 @@ class EcodesignEnergy:
                     kwh = watts * seconds / 3_600_000
                     self.energy[part] += kwh
                     self.energy_today += kwh
+                # Heat: compressor energy x COP, heating element with COP 1.
+                heat = (
+                    (parts.get(PART_COMPRESSOR, 0.0) * self.cop + parts.get(PART_HEATER, 0.0))
+                    * seconds
+                    / 3_600_000
+                )
+                self.heat += heat
+                self.heat_today += heat
             if relays != previous:
                 self._relays_changed(previous, relays, previous_time)
         else:
             self._roll_day(now)
+        self._track_run(previous, relays, water_temperature(data), now)
         self.relays, self._last_time = relays, now
         self._store.async_delay_save(self._data_to_save, SAVE_DELAY)
 
@@ -247,10 +311,93 @@ class EcodesignEnergy:
         if self._today != today:
             self._today = today
             self.energy_today = 0.0
+            self.heat_today = 0.0
 
     @property
     def energy_total(self) -> float:
         return sum(self.energy.values())
+
+    # ------------------------------------------------------------------
+    # Heat
+    # ------------------------------------------------------------------
+    @property
+    def cop(self) -> float:
+        """COP used for the heat estimate: measured median, or the data sheet value."""
+        if len(self.cop_samples) >= COP_MIN_SAMPLES:
+            return median(self.cop_samples)
+        return DEFAULT_COP
+
+    @property
+    def cop_median(self) -> float | None:
+        return round(median(self.cop_samples), 2) if self.cop_samples else None
+
+    @staticmethod
+    def _ratio(heat: float, energy: float) -> float | None:
+        return round(heat / energy, 2) if energy > 0.01 else None
+
+    @property
+    def performance_factor_today(self) -> float | None:
+        return self._ratio(self.heat_today, self.energy_today)
+
+    @property
+    def performance_factor(self) -> float | None:
+        return self._ratio(self.heat, self.energy_total)
+
+    def _track_run(
+        self, previous: Relays | None, relays: Relays, temperature: float | None, now: datetime
+    ) -> None:
+        """Evaluate each compressor run from the rise of the tank temperature."""
+        run = self._run
+        if run is not None:
+            if temperature is None or relays.heater:
+                run.spoiled = True  # no reading, or the heating element helped
+            else:
+                run.max_temperature = max(run.max_temperature, temperature)
+                if temperature < run.max_temperature - RUN_DRAW_OFF_DROP:
+                    run.spoiled = True  # hot water was drawn during the run
+            if not relays.compressor:
+                self._finish_run(run, temperature, now)
+                self._run = None
+        elif (
+            relays.compressor
+            and previous is not None
+            and not previous.compressor
+            and not relays.heater
+            and temperature is not None
+        ):
+            self._run = Run(
+                start=now,
+                start_temperature=temperature,
+                start_energy=self.energy[PART_COMPRESSOR],
+                max_temperature=temperature,
+            )
+
+    def _finish_run(self, run: Run, temperature: float | None, now: datetime) -> None:
+        seconds = (now - run.start).total_seconds()
+        if run.spoiled or temperature is None or seconds < RUN_MIN_DURATION:
+            return
+        rise = temperature - run.start_temperature
+        if rise < RUN_MIN_RISE:
+            return
+        heat = (
+            self.tank_volume * WATER_HEAT_CAPACITY * rise + self.standing_loss * seconds / 3600
+        ) / 1000
+        energy = self.energy[PART_COMPRESSOR] - run.start_energy
+        if energy <= 0:
+            return
+        cop = heat / energy
+        _LOGGER.debug("Compressor run: %.1f K, %.2f kWh heat, COP %.2f", rise, heat, cop)
+        self.last_run = {
+            "end": now.isoformat(),
+            "duration_min": round(seconds / 60),
+            "start_temperature": run.start_temperature,
+            "end_temperature": temperature,
+            "heat_kwh": round(heat, 3),
+            "energy_kwh": round(energy, 3),
+            "cop": round(cop, 2),
+        }
+        if COP_MIN <= cop <= COP_MAX:
+            self.cop_samples.append(round(cop, 3))
 
     # ------------------------------------------------------------------
     # Calibration

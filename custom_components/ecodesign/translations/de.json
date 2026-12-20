@@ -58,18 +58,22 @@
           "power_fan": "Leistung Lüfter allein",
           "power_standby": "Leistung Standby",
           "house_power_entity": "Hausverbrauch (Leistung)",
-          "house_energy_today_entity": "Hausverbrauch heute (Energie)"
+          "house_energy_today_entity": "Hausverbrauch heute (Energie)",
+          "tank_volume": "Speichervolumen",
+          "standing_loss": "Stillstandsverluste"
         },
         "data_description": {
           "scan_interval": "Wie oft die Wärmepumpe abgefragt wird, in Sekunden (10–600). Die Geräteuhr wird nur einmal pro Stunde gelesen.",
           "clock_sync": "Stellt die Uhr der Wärmepumpe auf die Ortszeit von Home Assistant, sobald sie abweicht. Damit wird auch die Sommer-/Winterzeit übernommen. Höchstens einmal pro Tag.",
           "clock_max_drift": "Abweichung in Sekunden, ab der die Uhr gestellt wird.",
-          "power_compressor": "Stromaufnahme, solange der Kompressor läuft (inklusive Lüfter). Datenblatt ED 300 WT/E: 395 W.",
-          "power_heater": "Stromaufnahme des Heizstabs. Datenblatt ED 300 WT/E: 2000 W.",
-          "power_fan": "Lüfter im Lüftungsbetrieb ohne Kompressor. Schätzwert.",
-          "power_standby": "Steuerung im Ruhezustand. Schätzwert.",
-          "house_power_entity": "Optional. Sensor für die aktuelle Leistung des ganzen Hauses in W, zum Beispiel vom Wechselrichter. Damit werden Kompressor und Heizstab bei jedem Schalten nachgemessen.",
-          "house_energy_today_entity": "Optional. Tageszähler des Hausverbrauchs in kWh. Damit wird der Anteil der Wärmepumpe am Hausverbrauch berechnet."
+          "power_compressor": "Stromaufnahme, solange der Kompressor läuft (inklusive Lüfter), in W. Datenblatt ED 300 WT/E: 395 W. Mit Hausverbrauchssensor lässt sich der Wert später per Taste durch den gemessenen ersetzen.",
+          "power_heater": "Stromaufnahme des Heizstabs (Elektro-Zusatzheizung) in W. Datenblatt ED 300 WT/E: 2000 W.",
+          "power_fan": "Lüfter im reinen Lüftungsbetrieb ohne Kompressor, in W. Kein Datenblattwert, Schätzwert.",
+          "power_standby": "Steuerung und Display im Ruhezustand, in W. Kein Datenblattwert, Schätzwert.",
+          "house_power_entity": "Optional, für den Abgleich. Sensor, der den aktuellen Gesamtverbrauch des Hauses in W misst, egal ob der Strom aus Netz, PV oder Batterie kommt. Nicht den Netzbezug wählen. Beim Wechselrichter heißt er oft „Load Power“ oder „Load Sys“ (bei Sofar über Solarman: ActivePower_Load_Sys). Leer lassen, wenn kein solcher Sensor vorhanden ist.",
+          "house_energy_today_entity": "Optional. Tageszähler des gesamten Hausverbrauchs in kWh, der um Mitternacht auf 0 springt. Auch hier nicht den Netzbezug wählen. Bei Sofar über Solarman: Today Load Consumption. Damit entsteht der Sensor „Anteil Hausverbrauch heute“.",
+          "tank_volume": "Nettoinhalt des Speichers. ED 300 WT/E: 296 l. Wird für die Wärmeberechnung gebraucht.",
+          "standing_loss": "Wärmeverlust des Speichers. Datenblatt ED 300: 20 W."
         }
       }
     }
@@ -208,6 +212,58 @@
             "name": "Letzte Messung"
           }
         }
+      },
+      "heat_energy": {
+        "name": "Wärme"
+      },
+      "heat_today": {
+        "name": "Wärme heute"
+      },
+      "performance_factor_today": {
+        "name": "Arbeitszahl heute"
+      },
+      "performance_factor": {
+        "name": "Arbeitszahl gesamt"
+      },
+      "cop_median": {
+        "name": "COP (Median)",
+        "state_attributes": {
+          "runs": {
+            "name": "Ausgewertete Läufe"
+          },
+          "cop_in_use": {
+            "name": "Verwendeter COP"
+          }
+        }
+      },
+      "cop_last_run": {
+        "name": "COP letzter Lauf",
+        "state_attributes": {
+          "end": {
+            "name": "Ende"
+          },
+          "duration_min": {
+            "name": "Dauer (min)"
+          },
+          "start_temperature": {
+            "name": "Temperatur Start"
+          },
+          "end_temperature": {
+            "name": "Temperatur Ende"
+          },
+          "heat_kwh": {
+            "name": "Wärme (kWh)"
+          },
+          "energy_kwh": {
+            "name": "Strom (kWh)"
+          },
+          "cop": {
+            "name": "COP"
+          }
+        }
+      },
+      "heat_last_run": {
+        "name": "Wärme letzter Lauf"
       }
     },
     "binary_sensor": {

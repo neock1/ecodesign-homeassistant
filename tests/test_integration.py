@@ -358,3 +358,65 @@ async def test_energy_and_calibration(hass: HomeAssistant, heat_pump) -> None:
     assert energy.energy["compressor"] == pytest.approx(0.395)
     assert len(energy.samples["compressor"]) == 5
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_heat_estimate(hass: HomeAssistant, heat_pump) -> None:
+    """Heat of a compressor run from the rise of the tank temperature."""
+    from datetime import timedelta
+
+    import pytest
+
+    from custom_components.ecodesign.api import EcodesignData
+
+    entry = await _setup(hass, heat_pump)
+    energy = entry.runtime_data.energy
+    energy.relays = None
+
+    def data(compressor: int, temperature: float, heater: int = 0) -> EcodesignData:
+        return EcodesignData(
+            input={9: compressor, 10: heater, 14: compressor, 8: round(temperature * 10)}
+        )
+
+    t = energy._last_time
+    energy.async_process(data(0, 45.0), t)
+    heat_before = energy.heat
+    # 65 min run, 45 -> 49 °C: 296 l x 1.163 Wh/(l K) x 4 K + 20 W x 65 min = 1.399 kWh
+    for step in range(13):
+        t += timedelta(minutes=5)
+        energy.async_process(data(1, 45.0 + step * 4 / 12), t)
+    t += timedelta(minutes=5)
+    energy.async_process(data(0, 49.0), t)
+    run = energy.last_run
+    assert run["heat_kwh"] == pytest.approx(1.399, abs=0.001)
+    assert run["energy_kwh"] == pytest.approx(0.428, abs=0.001)  # 395 W x 65 min
+    assert run["cop"] == pytest.approx(3.27, abs=0.01)
+    assert len(energy.cop_samples) == 1
+    # Until three runs were measured the data sheet COP is used.
+    assert energy.heat - heat_before == pytest.approx(0.395 * 65 / 60 * 3.32, abs=0.001)
+
+    # Hot water drawn during the run: not evaluated.
+    t += timedelta(minutes=5)
+    energy.async_process(data(1, 49.0), t)
+    for temperature in (50.0, 51.0, 48.0, 49.0, 50.0, 51.0, 52.0, 53.0):
+        t += timedelta(minutes=5)
+        energy.async_process(data(1, temperature), t)
+    t += timedelta(minutes=5)
+    energy.async_process(data(0, 53.0), t)
+    assert len(energy.cop_samples) == 1
+
+    # Heating element: counted with COP 1.
+    heat_before = energy.heat
+    t += timedelta(minutes=10)
+    energy.async_process(data(0, 53.0, heater=1), t)
+    t += timedelta(minutes=10)
+    energy.async_process(data(0, 54.0, heater=1), t)
+    assert energy.heat - heat_before == pytest.approx(2.0 / 6, abs=0.001)
+
+    entry.runtime_data.async_update_listeners()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.warmwasser_cop_last_run").state == "3.27"
+    assert float(hass.states.get("sensor.warmwasser_heat").state) == pytest.approx(
+        energy.heat, abs=0.001
+    )
+    assert hass.states.get("sensor.warmwasser_cop_median").attributes["runs"] == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)

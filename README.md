@@ -48,6 +48,7 @@ Unter **Konfigurieren** lassen sich das Abfrageintervall und der automatische Uh
 | Schalter | Boost, Zeitprogramm, Anode (deaktiviert) |
 | Zeit | Zeitprogramm Start, Zeitprogramm Ende |
 | Taste | Geräteuhr stellen, Gemessene Leistung übernehmen (nur mit Hausverbrauchssensor) |
+| Wärme | Wärme, Wärme heute, Arbeitszahl heute/gesamt, COP (Median), COP letzter Lauf, Wärme letzter Lauf (siehe unten) |
 | Strom | Leistung, Energie, Energie Wärmepumpe, Energie Heizstab, Energie heute, Anteil Hausverbrauch heute, Gemessene Leistung Kompressor/Heizstab (siehe unten) |
 
 Die Integration liest den Lüftertyp der Pumpe (Parameter „VrntTyp“). Bei einem **AC-Lüfter** (z. B. ED 300 WTE) gibt es nur die Stufen Niedrig und Hoch; die EC-Lüfterstufen 1–3 und die Lüfteransteuerung werden dann nicht angelegt, und Wohnraumlüftung bzw. Lüfterstufe bieten nur Aus/Niedrig/Hoch an. Bei einem **EC-Lüfter** (KWL-Modelle) stehen alle Stufen zur Verfügung; die EC-Lüfterstufen legen fest, mit wie viel Prozent der Lüfter in Stufe 1, 2 und 3 läuft.
@@ -72,6 +73,16 @@ Unter **Konfigurieren** lassen sich zwei optionale Sensoren auswählen, zum Beis
 * **Hausverbrauch heute** in kWh: Damit gibt es den Sensor **Anteil Hausverbrauch heute** in Prozent.
 
 Die Messung ist umso genauer, je öfter der Hausverbrauch abgefragt wird (Sekundenbereich ist ideal) und je kürzer das Abfrageintervall der Integration ist.
+
+## Wärmeerzeugung
+
+Die Wärme wird aus der Speichertemperatur T2 berechnet. Für jeden Kompressorlauf gilt: Speichervolumen × 1,163 Wh/(l·K) × Temperaturanstieg + Stillstandsverluste × Laufzeit. Geteilt durch den geschätzten Kompressorstrom des Laufs ergibt das den **COP letzter Lauf**.
+
+Ausgewertet werden nur saubere Läufe: mindestens 10 Minuten und 2 K Anstieg, kein Heizstab, und die Temperatur fällt zwischendurch nicht um mehr als 0,5 K (sonst wurde Warmwasser gezapft und der Anstieg ist zu klein). **COP (Median)** ist der Median der letzten 20 sauberen Läufe.
+
+**Wärme** und **Wärme heute** werden fortlaufend gezählt: Kompressorstrom × COP (bis 3 Läufe ausgewertet sind der Datenblattwert 3,32, danach der Median) plus Heizstabstrom × 1. So zählen auch Läufe mit Zapfung mit. **Arbeitszahl heute/gesamt** = Wärme / Strom.
+
+Speichervolumen (296 l) und Stillstandsverluste (20 W) lassen sich unter **Konfigurieren** ändern. Weil es nur einen Temperaturfühler gibt und der Speicher geschichtet ist, ist ein einzelner Lauf nur auf etwa ±10–15 % genau; über viele Läufe mittelt sich das aus. Die Genauigkeit hängt außerdem an der geschätzten Kompressorleistung, deshalb lohnt sich der Abgleich mit dem Hausverbrauch.
 
 ## Uhrzeit der Wärmepumpe
 

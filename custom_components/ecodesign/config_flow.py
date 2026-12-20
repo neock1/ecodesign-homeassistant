@@ -39,6 +39,8 @@ from .const import (
     CONF_POWER_FAN,
     CONF_POWER_HEATER,
     CONF_POWER_STANDBY,
+    CONF_STANDING_LOSS,
+    CONF_TANK_VOLUME,
     DEFAULT_CLOCK_MAX_DRIFT,
     DEFAULT_CLOCK_SYNC,
     DEFAULT_DEVICE_ID,
@@ -48,6 +50,8 @@ from .const import (
     DEFAULT_POWER_HEATER,
     DEFAULT_POWER_STANDBY,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_STANDING_LOSS,
+    DEFAULT_TANK_VOLUME,
     DOMAIN,
     FRAMER_RTU_OVER_TCP,
     FRAMER_TCP,
@@ -98,6 +102,21 @@ def _energy_fields(options: dict[str, Any]) -> dict[Any, Any]:
         (CONF_POWER_STANDBY, DEFAULT_POWER_STANDBY, 100, 0.5),
     ):
         fields[vol.Required(key, default=options.get(key, default))] = _watts(maximum, step)
+    fields[
+        vol.Required(CONF_TANK_VOLUME, default=options.get(CONF_TANK_VOLUME, DEFAULT_TANK_VOLUME))
+    ] = vol.All(
+        NumberSelector(
+            NumberSelectorConfig(
+                min=50, max=1000, unit_of_measurement="l", mode=NumberSelectorMode.BOX
+            )
+        ),
+        vol.Coerce(float),
+    )
+    fields[
+        vol.Required(
+            CONF_STANDING_LOSS, default=options.get(CONF_STANDING_LOSS, DEFAULT_STANDING_LOSS)
+        )
+    ] = _watts(200)
     for key, device_class in (
         (CONF_HOUSE_POWER_ENTITY, "power"),
         (CONF_HOUSE_ENERGY_TODAY_ENTITY, "energy"),

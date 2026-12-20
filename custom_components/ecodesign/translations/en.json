@@ -58,18 +58,22 @@
           "power_fan": "Fan power (alone)",
           "power_standby": "Standby power",
           "house_power_entity": "House consumption (power)",
-          "house_energy_today_entity": "House consumption today (energy)"
+          "house_energy_today_entity": "House consumption today (energy)",
+          "tank_volume": "Tank volume",
+          "standing_loss": "Standing loss"
         },
         "data_description": {
           "scan_interval": "How often the heat pump is polled, in seconds (10–600). The device clock is read once per hour.",
           "clock_sync": "Set the device clock to Home Assistant's local time when it deviates. This also follows daylight saving time changes. At most once per day.",
           "clock_max_drift": "Deviation in seconds from which the clock is set.",
-          "power_compressor": "Power drawn while the compressor runs (fan included). ED 300 WT/E data sheet: 395 W.",
-          "power_heater": "Power of the heating element. ED 300 WT/E data sheet: 2000 W.",
-          "power_fan": "Fan in ventilation mode without the compressor. Estimate.",
-          "power_standby": "Controller at rest. Estimate.",
-          "house_power_entity": "Optional. Sensor for the current power of the whole house in W, e.g. from the inverter. Used to measure the compressor and heating element whenever they switch.",
-          "house_energy_today_entity": "Optional. Daily house consumption in kWh. Used for the heat pump’s share of the house consumption."
+          "power_compressor": "Power drawn while the compressor runs (fan included), in W. ED 300 WT/E data sheet: 395 W. With a house consumption sensor it can later be replaced by the measured value with a button.",
+          "power_heater": "Power of the electric heating element in W. ED 300 WT/E data sheet: 2000 W.",
+          "power_fan": "Fan in ventilation mode without the compressor, in W. Not in the data sheet, estimate.",
+          "power_standby": "Controller and display at rest, in W. Not in the data sheet, estimate.",
+          "house_power_entity": "Optional, for calibration. Sensor for the current total consumption of the house in W, wherever the power comes from (grid, PV or battery). Do not pick the grid import. On inverters it is often called \"Load Power\" or \"Load Sys\" (Sofar via Solarman: ActivePower_Load_Sys). Leave empty if you have no such sensor.",
+          "house_energy_today_entity": "Optional. Daily counter of the total house consumption in kWh that resets at midnight. Again, not the grid import. Sofar via Solarman: Today Load Consumption. Adds the sensor \"Share of house consumption today\".",
+          "tank_volume": "Net tank volume. ED 300 WT/E: 296 l. Used for the heat estimate.",
+          "standing_loss": "Heat loss of the tank. ED 300 data sheet: 20 W."
         }
       }
     }
@@ -208,6 +212,58 @@
             "name": "Last measurement"
           }
         }
+      },
+      "heat_energy": {
+        "name": "Heat"
+      },
+      "heat_today": {
+        "name": "Heat today"
+      },
+      "performance_factor_today": {
+        "name": "Performance factor today"
+      },
+      "performance_factor": {
+        "name": "Performance factor total"
+      },
+      "cop_median": {
+        "name": "COP (median)",
+        "state_attributes": {
+          "runs": {
+            "name": "Evaluated runs"
+          },
+          "cop_in_use": {
+            "name": "COP in use"
+          }
+        }
+      },
+      "cop_last_run": {
+        "name": "COP last run",
+        "state_attributes": {
+          "end": {
+            "name": "End"
+          },
+          "duration_min": {
+            "name": "Duration (min)"
+          },
+          "start_temperature": {
+            "name": "Start temperature"
+          },
+          "end_temperature": {
+            "name": "End temperature"
+          },
+          "heat_kwh": {
+            "name": "Heat (kWh)"
+          },
+          "energy_kwh": {
+            "name": "Electricity (kWh)"
+          },
+          "cop": {
+            "name": "COP"
+          }
+        }
+      },
+      "heat_last_run": {
+        "name": "Heat last run"
       }
     },
     "binary_sensor": {
