@@ -1,42 +1,77 @@
-# ecodesign-homeassistant
-Home Assistant + EcoDesign Brauchwasserwärmepumpe
-![homeassistant_dashboard](https://github.com/frankol/ecodesign-homeassistant/assets/28876168/42df56c0-3408-423e-8675-bdefc01adce4)
+# EcoDesign Warmwasser-Wärmepumpe für Home Assistant
 
-Dokumentation über die Integration einer EcoDesign Warmwasserwärmepumpe in Home Assistant
+Custom Integration für EcoDesign-Brauchwasserwärmepumpen (z. B. ED300 KWL mit Steuerung VC200), angebunden über Modbus RTU und ein RS485-zu-Ethernet-Gateway (z. B. Waveshare RS485 to RJ45).
 
-Voraussetzungen:
-- Modbus zu Ethernet Adapter (z.B. Waveshare RS485 to RJ45)
-- Home Assistant
+Die Integration wird komplett über die Oberfläche eingerichtet. `modbus.yaml`, Helfer, Template-Sensoren und Automationen sind nicht mehr nötig.
 
-Konfiguration EcoDesign
-- 5 Sekunden Wahlregler gedrückt halten
-- Werte ablesen für die Modbuskonfiguration (waveshare-config.png)
-  - Baudrate: 19200
-  - Databits: 8
-  - Stopbits: 1
-  - Flow control: none
-  - Parity: Even
-  - Modbus: 3 #< in meinem Fall habe ich 3. Wenn das bei dir anders ist, muss die slave-Variable in allen yaml-Dateien angepasst werden.
-  - Der PV-Eingang der Warmwasserwärmepumpe muss geschlossen sein, wenn man den PV Modus über Modbus steuern möchte. Entweder werden die PV-Werte fest eingestellt und über die Kontakte an der EcoDesign Wärmepumpe der PV-Modus gestartet oder man installiert eine Drahtbrücke an der Platine und steuert den PV-Modus über HomeAssistant. ![ecodesign-Verkabelung-Modbus](https://github.com/frankol/ecodesign-homeassistant/assets/28876168/17f20137-a70d-439b-b913-373987b962d0)
+Die Registertabelle stammt aus Kapitel 9.5 „Modbus-Parameter“ des EcoDesign-Handbuchs. Verkabelung, Gateway-Einstellungen und die frühere YAML-Lösung sind bei [frankol/ecodesign-homeassistant](https://github.com/frankol/ecodesign-homeassistant) dokumentiert, mit Bildern zur Verdrahtung und zu den Waveshare-Einstellungen.
 
+## Voraussetzungen
 
- Konfiguration HomeAssistant
- - configuration.yaml mit der bestehenden Datei zusammenführen
- - modbus.yaml in das /config Verzeichnis kopieren und die IP des Modbus Konverters angeben
- - automations.yaml mit der bestehenden Datei zusammenführen 
- - alle inputs über Einstellungen -> Geräte und Dienste -> Helfer anlegen (Die Vorlagen befinden sich im input Ordner hier)
- - ALTERNATIV zu Inputs und automations.yaml können auch Templates in der configuration.yaml verwendet werden, wie von Simon beschrieben: ![Issue2](https://github.com/frankol/ecodesign-homeassistant/issues/2). Dann entfallen die Erstellung der Inputs und automations.yaml.
-   Bitte bei den Templates ebenfalls auf die SLAVE-Variable achten, da die Werte direkt über Modbus geschrieben werden.
+* RS485-zu-Ethernet-Gateway, an CN11 der Steuerung angeschlossen (Port 3 = B/Data−, Port 4 = A/Data+).
+* Serielle Einstellungen am Gateway wie an der Wärmepumpe: 19200 Baud, 8 Datenbits, Parität Even, 1 Stoppbit (Wahlregler 5 Sekunden drücken, um die Werte abzulesen).
+* Am Gerät muss `ModbusAllowWrite` = 1 sein, sonst sind nur Lesezugriffe möglich.
+* Für die PV-Steuerung über Home Assistant muss der PV-Eingang der Wärmepumpe geschlossen sein (Drahtbrücke), siehe Doku von frankol.
+* Home Assistant 2025.2 oder neuer (das eigene Icon wird ab 2026.3 angezeigt).
 
-Beschreibung
+## Installation über HACS
 
-Die Inputs in HomeAssistant können in ein Dashboard übernommen werden. Die Automatisierungen "lauschen" auf die Änderungen bei den Inputs und schreiben die Änderungen über Modbus in die Warmwasserwärmepumpe. Außerdem werden die Inputs mit der automation.yaml in Zahlcodes übersetzt. 
-Manche Sensoren müssen vom Zahlencode in eine lesbare Form gebracht werden. Das übernehmen die Template Sensoren in der configuration.yaml.
+1. HACS öffnen, oben rechts das Menü ⋮ und dann **Benutzerdefinierte Repositories**.
+2. `https://github.com/neock1/ecodesign-homeassistant` eintragen, Typ **Integration**, hinzufügen.
+3. „EcoDesign Warmwasser-Wärmepumpe“ installieren und Home Assistant neu starten.
+4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → EcoDesign**.
 
-Als Beispiel sensor.ecodesign_kwl gibt einen Statuscode der Kontrollierten WohnraumLüftung von 0 (Aus) bis 3 (High) aus. Über das Template wird der Code in eine lesbare Form übersetzt und es wird ein neuer Sensor erstellt und heisst sensor.ecodesign_kwl_typ, welcher die leserlichen Angaben dazu enthält. Es gibt also zwei Sensoren. Der eine mit den Zahlencodes und der andere mit den lesbaren Inhalten
+Manuell: den Ordner `custom_components/ecodesign` nach `/config/custom_components/` kopieren und neu starten.
 
-Hinweise:
+## Einrichtung
 
-Die Dokumentation ist eigentlich nur für mich selbst gedacht. Wünsche und Anregungen gerne über die Issues einkippen.
-Die Strommessung erfolgt durch einen NOUS-Zwischenstecker, den es bei Amazon mit Tasmota Firmware zu kaufen gibt. Diesen habe ich mit ESPHome geflasht
-  Die ESPHome Firmware muss dafür nach dem manuellen Download aus ESPHome mit der Dateiendung .gz komprimiert werden. 7-Zip erledigt das z.B.
+| Feld | Bedeutung |
+| --- | --- |
+| Name | Gerätename in Home Assistant, davon leiten sich die Entitäts-IDs ab |
+| Host / Port | IP des Gateways, Port meist 502 |
+| Modbus-Geräteadresse | An der Wärmepumpe eingestellte Adresse (bei frankol z. B. 3) |
+| Protokoll | **Modbus TCP**, wenn das Gateway auf Modbus TCP umsetzt (Waveshare: Protokoll „Modbus TCP to RTU“). **RTU über TCP**, wenn das Gateway transparent arbeitet (Waveshare: „None“). |
+
+Das Abfrageintervall (Standard 30 s) lässt sich unter **Konfigurieren** ändern, die Verbindungsdaten über **Neu konfigurieren**.
+
+## Entitäten
+
+**Warmwasserbereiter**: Ist-Temperatur, Solltemperatur, Betriebsart, Ein/Aus. Damit funktioniert die Standard-Thermostat- bzw. Water-Heater-Karte.
+
+| Typ | Entitäten |
+| --- | --- |
+| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung %, Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Geräteuhr (deaktiviert) |
+| Binärsensor | Kompressor, Heizstab, Kessel, Lüfter, Magnetventil, Relais Kondensator, Pressostat, PV-/Smart-Grid-Kontakt, Alarm |
+| Auswahl | Betriebsart, PV-Modus, Wohnraumlüftung (KWL), Lüfterstufe Wärmepumpe (AC/EC automatisch), Ferien, Legionellenschutz, Lüftungspause, Display-Sprache (deaktiviert), Abtauart (deaktiviert) |
+| Zahl | Solltemperatur, PV-Solltemperatur WP / EL, Tmin 2. Wärmequelle, Frostschutz T2min, Tmin RL, Tmax, Abwesenheitstage, Legionellen-Intervall, EC-Lüfterstufen 1–3 |
+| Schalter | Boost, Zeitprogramm, Anode (deaktiviert) |
+| Zeit | Zeitprogramm Start, Zeitprogramm Ende |
+
+Die Abtauart ist ab Werk deaktiviert, weil das Handbuch davon abrät, sie zu ändern.
+
+## Umstieg von der YAML-Lösung
+
+1. `modbus:`-Eintrag (bzw. `modbus.yaml`), die EcoDesign-Template-Sensoren, die `WWWP_Set_*`-Automationen und die `input_select`-Helfer entfernen.
+2. Neu starten, Integration wie oben einrichten.
+3. Dashboards und eigene Automationen auf die neuen Entitäten umstellen.
+
+Beide Lösungen gleichzeitig zu betreiben ist möglich, wenn das Gateway mehrere TCP-Verbindungen erlaubt, erzeugt aber doppelten Busverkehr.
+
+## Hinweise
+
+* Die Integration liest die Register blockweise. Lehnt ein Gerät einen Block ab, liest sie die Register automatisch einzeln.
+* Die Abtauart-Werte folgen dem Handbuch (0 = Luft, 1 = Heißgas, 2 = Tmin RF). Die Automation im YAML-Projekt hatte 0 und 1 vertauscht.
+* Diagnosedaten (Geräteseite → Diagnose herunterladen) enthalten alle Rohwerte der Register, hilfreich für Fehlermeldungen.
+
+## Danksagung
+
+Diese Integration baut auf der Arbeit von [frankol](https://github.com/frankol) auf. Sein Projekt [ecodesign-homeassistant](https://github.com/frankol/ecodesign-homeassistant) hat gezeigt, wie sich die EcoDesign-Wärmepumpe per Modbus in Home Assistant einbinden lässt. Von dort stammen die Doku zu Verkabelung und Gateway, die Bedeutung der Status-Bits und die praktischen Erfahrungen mit dem Gerät. Der Code der Integration ist neu geschrieben, die Registeradressen folgen dem EcoDesign-Handbuch.
+
+## Entwicklung
+
+```bash
+pip install -r requirements_test.txt
+pytest
+```
+
+Die Tests starten einen kleinen simulierten Modbus-TCP-Server mit der Registertabelle der Wärmepumpe.

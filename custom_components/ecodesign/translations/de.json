@@ -1,0 +1,321 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "EcoDesign-Wärmepumpe verbinden",
+        "description": "Die Wärmepumpe wird über ein RS485-zu-Ethernet-Gateway angebunden. Schreiben muss am Gerät erlaubt sein (Parameter „ModbusAllowWrite“ = 1).",
+        "data": {
+          "name": "Name",
+          "host": "Host",
+          "port": "Port",
+          "device_id": "Modbus-Geräteadresse",
+          "framer": "Protokoll"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Hostname des Modbus-TCP-Gateways (z. B. Waveshare RS485 zu Ethernet).",
+          "port": "TCP-Port des Gateways, meist 502.",
+          "device_id": "An der Wärmepumpe eingestellte Modbus-Adresse (Menü „ModbusAdresse“, 1–247).",
+          "framer": "„Modbus TCP“, wenn das Gateway auf Modbus TCP umsetzt, „RTU über TCP“, wenn es RTU-Frames transparent durchreicht."
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "device_id": "Modbus-Geräteadresse",
+          "framer": "Protokoll"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Hostname des Modbus-TCP-Gateways (z. B. Waveshare RS485 zu Ethernet).",
+          "port": "TCP-Port des Gateways, meist 502.",
+          "device_id": "An der Wärmepumpe eingestellte Modbus-Adresse (Menü „ModbusAdresse“, 1–247).",
+          "framer": "„Modbus TCP“, wenn das Gateway auf Modbus TCP umsetzt, „RTU über TCP“, wenn es RTU-Frames transparent durchreicht."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die Wärmepumpe antwortet nicht. Bitte Host, Port, Modbus-Adresse und Protokoll prüfen.",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "abort": {
+      "already_configured": "Dieses Gerät ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Verbindung wurde geändert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen",
+        "data": {
+          "scan_interval": "Abfrageintervall"
+        },
+        "data_description": {
+          "scan_interval": "Wie oft die Register gelesen werden, in Sekunden."
+        }
+      }
+    }
+  },
+  "selector": {
+    "framer": {
+      "options": {
+        "tcp": "Modbus TCP",
+        "rtuovertcp": "RTU über TCP"
+      }
+    }
+  },
+  "entity": {
+    "water_heater": {
+      "water_heater": {
+        "name": "Warmwasser",
+        "state": {
+          "off": "Aus",
+          "heat_pump": "Wärmepumpe",
+          "electric": "Elektrisch",
+          "heat_pump_electric": "Wärmepumpe + Elektrisch",
+          "boiler": "Kessel",
+          "heat_pump_boiler": "Wärmepumpe + Kessel"
+        }
+      }
+    },
+    "sensor": {
+      "water_temperature": {
+        "name": "Warmwassertemperatur"
+      },
+      "evaporator_temperature": {
+        "name": "Verdampfertemperatur"
+      },
+      "fan_output": {
+        "name": "Lüfteransteuerung"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "off": "Aus",
+          "standby": "Standby",
+          "running": "In Betrieb",
+          "legionella": "Legionellenschutz",
+          "bit_4": "Unbekannt (Bit 4)",
+          "legionella_end": "Legionellenschutz beendet",
+          "defrost": "Abtauen",
+          "defrost_end": "Abtauen beendet",
+          "fault": "Störung",
+          "boost": "Boost",
+          "heat_pump_locked": "Wärmepumpe gesperrt",
+          "holiday": "Ferien",
+          "smart_grid": "Smart Grid aktiv",
+          "pv_heat_pump": "PV Wärmepumpe",
+          "pv_electric": "PV Elektrisch",
+          "pv_heat_pump_electric": "PV Wärmepumpe + Elektrisch"
+        },
+        "state_attributes": {
+          "active_flags": {
+            "name": "Aktive Zustände"
+          },
+          "raw_value": {
+            "name": "Rohwert"
+          }
+        }
+      },
+      "remaining_holiday_days": {
+        "name": "Verbleibende Ferientage"
+      },
+      "alarm_code": {
+        "name": "Alarmcode"
+      },
+      "firmware_version": {
+        "name": "Firmware-Version"
+      },
+      "device_clock": {
+        "name": "Geräteuhr"
+      }
+    },
+    "binary_sensor": {
+      "compressor": {
+        "name": "Kompressor"
+      },
+      "heating_element": {
+        "name": "Heizstab"
+      },
+      "boiler": {
+        "name": "Kessel"
+      },
+      "solenoid_valve": {
+        "name": "Magnetventil"
+      },
+      "relay_condenser": {
+        "name": "Relais Kondensator"
+      },
+      "relay_fan": {
+        "name": "Lüfter"
+      },
+      "pressostat": {
+        "name": "Pressostat"
+      },
+      "pv_contact": {
+        "name": "PV-/Smart-Grid-Kontakt"
+      },
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "Betriebsart",
+        "state": {
+          "off": "Aus",
+          "heat_pump": "Wärmepumpe",
+          "electric": "Elektrisch",
+          "heat_pump_electric": "Wärmepumpe + Elektrisch",
+          "boiler": "Kessel",
+          "heat_pump_boiler": "Wärmepumpe + Kessel"
+        }
+      },
+      "pv_mode": {
+        "name": "PV-Modus",
+        "state": {
+          "off": "Aus",
+          "heat_pump": "Wärmepumpe",
+          "electric": "Elektrisch",
+          "heat_pump_electric": "Wärmepumpe + Elektrisch"
+        }
+      },
+      "ventilation": {
+        "name": "Wohnraumlüftung (KWL)",
+        "state": {
+          "off": "Aus",
+          "low": "Niedrig",
+          "mid": "Mittel",
+          "high": "Hoch"
+        }
+      },
+      "fan_speed_heat_pump": {
+        "name": "Lüfterstufe Wärmepumpe",
+        "state": {
+          "off": "Aus",
+          "low": "Niedrig",
+          "mid": "Mittel",
+          "high": "Hoch"
+        }
+      },
+      "holiday": {
+        "name": "Ferien",
+        "state": {
+          "off": "Aus",
+          "one_week": "1 Woche",
+          "two_weeks": "2 Wochen",
+          "three_weeks": "3 Wochen",
+          "three_days": "3 Tage",
+          "manual": "Manuell"
+        }
+      },
+      "legionella": {
+        "name": "Legionellenschutz",
+        "state": {
+          "off": "Aus",
+          "t60": "60 °C",
+          "t65": "65 °C"
+        }
+      },
+      "fan_pause": {
+        "name": "Lüftungspause",
+        "state": {
+          "off": "Aus",
+          "p30m_15s": "30 min / 15 s",
+          "p30m_30s": "30 min / 30 s",
+          "p60m_15s": "60 min / 15 s",
+          "p60m_30s": "60 min / 30 s",
+          "p90m_15s": "90 min / 15 s",
+          "p90m_30s": "90 min / 30 s"
+        }
+      },
+      "language": {
+        "name": "Display-Sprache",
+        "state": {
+          "english": "Englisch",
+          "german": "Deutsch",
+          "french": "Französisch",
+          "dutch": "Niederländisch",
+          "spanish": "Spanisch",
+          "italian": "Italienisch",
+          "danish": "Dänisch",
+          "swedish": "Schwedisch",
+          "norwegian": "Norwegisch",
+          "polish": "Polnisch",
+          "slovenian": "Slowenisch",
+          "croatian": "Kroatisch"
+        }
+      },
+      "defrost": {
+        "name": "Abtauart",
+        "state": {
+          "air": "Luft",
+          "gas": "Heißgas",
+          "tmin_rf": "Tmin RF"
+        }
+      }
+    },
+    "number": {
+      "target_temperature": {
+        "name": "Solltemperatur"
+      },
+      "pv_temperature_heat_pump": {
+        "name": "PV-Solltemperatur Wärmepumpe"
+      },
+      "pv_temperature_electric": {
+        "name": "PV-Solltemperatur Elektrisch"
+      },
+      "min_temperature_second_source": {
+        "name": "Mindesttemperatur 2. Wärmequelle"
+      },
+      "frost_protection_temperature": {
+        "name": "Frostschutztemperatur"
+      },
+      "min_return_temperature": {
+        "name": "Mindest-Rücklauftemperatur"
+      },
+      "max_temperature": {
+        "name": "Maximaltemperatur"
+      },
+      "holiday_days": {
+        "name": "Abwesenheitstage (manuell)"
+      },
+      "legionella_interval": {
+        "name": "Intervall Legionellenschutz"
+      },
+      "ec_fan_level_1": {
+        "name": "EC-Lüfterstufe 1"
+      },
+      "ec_fan_level_2": {
+        "name": "EC-Lüfterstufe 2"
+      },
+      "ec_fan_level_3": {
+        "name": "EC-Lüfterstufe 3"
+      }
+    },
+    "switch": {
+      "boost": {
+        "name": "Boost"
+      },
+      "timer": {
+        "name": "Zeitprogramm"
+      },
+      "anode": {
+        "name": "Anode"
+      }
+    },
+    "time": {
+      "timer_start": {
+        "name": "Zeitprogramm Start"
+      },
+      "timer_stop": {
+        "name": "Zeitprogramm Ende"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_option": {
+      "message": "Ungültige Option: {option}"
+    }
+  }
+}

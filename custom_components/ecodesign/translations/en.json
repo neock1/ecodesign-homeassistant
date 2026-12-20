@@ -1,0 +1,321 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect EcoDesign heat pump",
+        "description": "The heat pump is connected via an RS485 to Ethernet gateway. Writing must be allowed on the device (parameter 'ModbusAllowWrite' = 1).",
+        "data": {
+          "name": "Name",
+          "host": "Host",
+          "port": "Port",
+          "device_id": "Modbus device address",
+          "framer": "Protocol"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the Modbus TCP gateway (e.g. Waveshare RS485 to Ethernet).",
+          "port": "TCP port of the gateway, usually 502.",
+          "device_id": "Modbus address set on the heat pump (menu 'ModbusAdresse', 1–247).",
+          "framer": "Use 'Modbus TCP' if the gateway converts to Modbus TCP, 'RTU over TCP' if it forwards raw RTU frames (transparent mode)."
+        }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "device_id": "Modbus device address",
+          "framer": "Protocol"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the Modbus TCP gateway (e.g. Waveshare RS485 to Ethernet).",
+          "port": "TCP port of the gateway, usually 502.",
+          "device_id": "Modbus address set on the heat pump (menu 'ModbusAdresse', 1–247).",
+          "framer": "Use 'Modbus TCP' if the gateway converts to Modbus TCP, 'RTU over TCP' if it forwards raw RTU frames (transparent mode)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not read from the heat pump. Check host, port, Modbus address and protocol.",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reconfigure_successful": "The connection was changed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Polling interval"
+        },
+        "data_description": {
+          "scan_interval": "How often the registers are read, in seconds."
+        }
+      }
+    }
+  },
+  "selector": {
+    "framer": {
+      "options": {
+        "tcp": "Modbus TCP",
+        "rtuovertcp": "RTU over TCP"
+      }
+    }
+  },
+  "entity": {
+    "water_heater": {
+      "water_heater": {
+        "name": "Hot water",
+        "state": {
+          "off": "Off",
+          "heat_pump": "Heat pump",
+          "electric": "Electric",
+          "heat_pump_electric": "Heat pump + electric",
+          "boiler": "Boiler",
+          "heat_pump_boiler": "Heat pump + boiler"
+        }
+      }
+    },
+    "sensor": {
+      "water_temperature": {
+        "name": "Water temperature"
+      },
+      "evaporator_temperature": {
+        "name": "Evaporator temperature"
+      },
+      "fan_output": {
+        "name": "Fan output"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "off": "Off",
+          "standby": "Standby",
+          "running": "Running",
+          "legionella": "Legionella protection",
+          "bit_4": "Unknown (bit 4)",
+          "legionella_end": "Legionella protection finished",
+          "defrost": "Defrosting",
+          "defrost_end": "Defrost finished",
+          "fault": "Fault",
+          "boost": "Boost",
+          "heat_pump_locked": "Heat pump locked",
+          "holiday": "Holiday",
+          "smart_grid": "Smart grid enabled",
+          "pv_heat_pump": "PV heat pump",
+          "pv_electric": "PV electric",
+          "pv_heat_pump_electric": "PV heat pump + electric"
+        },
+        "state_attributes": {
+          "active_flags": {
+            "name": "Active flags"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
+      },
+      "remaining_holiday_days": {
+        "name": "Remaining holiday days"
+      },
+      "alarm_code": {
+        "name": "Alarm code"
+      },
+      "firmware_version": {
+        "name": "Firmware version"
+      },
+      "device_clock": {
+        "name": "Device clock"
+      }
+    },
+    "binary_sensor": {
+      "compressor": {
+        "name": "Compressor"
+      },
+      "heating_element": {
+        "name": "Heating element"
+      },
+      "boiler": {
+        "name": "Boiler"
+      },
+      "solenoid_valve": {
+        "name": "Solenoid valve"
+      },
+      "relay_condenser": {
+        "name": "Condenser relay"
+      },
+      "relay_fan": {
+        "name": "Fan"
+      },
+      "pressostat": {
+        "name": "Pressure switch"
+      },
+      "pv_contact": {
+        "name": "PV / smart grid contact"
+      },
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off",
+          "heat_pump": "Heat pump",
+          "electric": "Electric",
+          "heat_pump_electric": "Heat pump + electric",
+          "boiler": "Boiler",
+          "heat_pump_boiler": "Heat pump + boiler"
+        }
+      },
+      "pv_mode": {
+        "name": "PV mode",
+        "state": {
+          "off": "Off",
+          "heat_pump": "Heat pump",
+          "electric": "Electric",
+          "heat_pump_electric": "Heat pump + electric"
+        }
+      },
+      "ventilation": {
+        "name": "Ventilation (KWL)",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "mid": "Medium",
+          "high": "High"
+        }
+      },
+      "fan_speed_heat_pump": {
+        "name": "Heat pump fan speed",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "mid": "Medium",
+          "high": "High"
+        }
+      },
+      "holiday": {
+        "name": "Holiday",
+        "state": {
+          "off": "Off",
+          "one_week": "1 week",
+          "two_weeks": "2 weeks",
+          "three_weeks": "3 weeks",
+          "three_days": "3 days",
+          "manual": "Manual"
+        }
+      },
+      "legionella": {
+        "name": "Legionella protection",
+        "state": {
+          "off": "Off",
+          "t60": "60 °C",
+          "t65": "65 °C"
+        }
+      },
+      "fan_pause": {
+        "name": "Ventilation pause",
+        "state": {
+          "off": "Off",
+          "p30m_15s": "30 min / 15 s",
+          "p30m_30s": "30 min / 30 s",
+          "p60m_15s": "60 min / 15 s",
+          "p60m_30s": "60 min / 30 s",
+          "p90m_15s": "90 min / 15 s",
+          "p90m_30s": "90 min / 30 s"
+        }
+      },
+      "language": {
+        "name": "Display language",
+        "state": {
+          "english": "English",
+          "german": "German",
+          "french": "French",
+          "dutch": "Dutch",
+          "spanish": "Spanish",
+          "italian": "Italian",
+          "danish": "Danish",
+          "swedish": "Swedish",
+          "norwegian": "Norwegian",
+          "polish": "Polish",
+          "slovenian": "Slovenian",
+          "croatian": "Croatian"
+        }
+      },
+      "defrost": {
+        "name": "Defrost method",
+        "state": {
+          "air": "Air",
+          "gas": "Hot gas",
+          "tmin_rf": "Tmin RF"
+        }
+      }
+    },
+    "number": {
+      "target_temperature": {
+        "name": "Target temperature"
+      },
+      "pv_temperature_heat_pump": {
+        "name": "PV target temperature heat pump"
+      },
+      "pv_temperature_electric": {
+        "name": "PV target temperature electric"
+      },
+      "min_temperature_second_source": {
+        "name": "Minimum temperature second heat source"
+      },
+      "frost_protection_temperature": {
+        "name": "Frost protection temperature"
+      },
+      "min_return_temperature": {
+        "name": "Minimum return temperature"
+      },
+      "max_temperature": {
+        "name": "Maximum temperature"
+      },
+      "holiday_days": {
+        "name": "Holiday days (manual)"
+      },
+      "legionella_interval": {
+        "name": "Legionella protection interval"
+      },
+      "ec_fan_level_1": {
+        "name": "EC fan level 1"
+      },
+      "ec_fan_level_2": {
+        "name": "EC fan level 2"
+      },
+      "ec_fan_level_3": {
+        "name": "EC fan level 3"
+      }
+    },
+    "switch": {
+      "boost": {
+        "name": "Boost"
+      },
+      "timer": {
+        "name": "Timer"
+      },
+      "anode": {
+        "name": "Anode"
+      }
+    },
+    "time": {
+      "timer_start": {
+        "name": "Timer start"
+      },
+      "timer_stop": {
+        "name": "Timer stop"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_option": {
+      "message": "Invalid option: {option}"
+    }
+  }
+}

@@ -1,0 +1,163 @@
+"""End-to-end tests against the simulated heat pump."""
+
+from __future__ import annotations
+
+from datetime import time
+
+from homeassistant import config_entries
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.ecodesign.const import CONF_DEVICE_ID, CONF_FRAMER, DOMAIN
+
+from .conftest import DEVICE_ID
+
+
+async def _setup(hass: HomeAssistant, heat_pump) -> config_entries.ConfigEntry:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Warmwasser",
+            CONF_HOST: "127.0.0.1",
+            CONF_PORT: heat_pump.port,
+            CONF_DEVICE_ID: DEVICE_ID,
+            CONF_FRAMER: "tcp",
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    return entry
+
+
+async def test_config_flow_cannot_connect(hass: HomeAssistant, heat_pump) -> None:
+    """A wrong device address is reported as cannot_connect."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "x",
+            CONF_HOST: "127.0.0.1",
+            CONF_PORT: heat_pump.port,
+            CONF_DEVICE_ID: 9,
+            CONF_FRAMER: "tcp",
+        },
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_entities_and_writes(hass: HomeAssistant, heat_pump) -> None:
+    """Set up, read every platform and write back to the device."""
+    entry = await _setup(hass, heat_pump)
+
+    assert hass.states.get("sensor.warmwasser_water_temperature").state == "48.7"
+    assert hass.states.get("sensor.warmwasser_evaporator_temperature").state == "-2.0"
+    assert hass.states.get("sensor.warmwasser_fan_output").state == "60.0"
+    status = hass.states.get("sensor.warmwasser_status")
+    assert status.state == "pv_heat_pump"
+    assert status.attributes["active_flags"] == ["running", "pv_heat_pump"]
+    assert hass.states.get("sensor.warmwasser_firmware_version").state == "3.1"
+    assert hass.states.get("binary_sensor.warmwasser_compressor").state == "on"
+    assert hass.states.get("binary_sensor.warmwasser_heating_element").state == "off"
+    assert hass.states.get("binary_sensor.warmwasser_alarm").state == "off"
+    assert hass.states.get("select.warmwasser_operating_mode").state == "heat_pump"
+    assert hass.states.get("select.warmwasser_heat_pump_fan_speed").state == "mid"
+    assert hass.states.get("number.warmwasser_target_temperature").state == "52"
+    assert hass.states.get("switch.warmwasser_boost").state == "off"
+    assert hass.states.get("time.warmwasser_timer_start").state == "06:30:00"
+
+    wh = hass.states.get("water_heater.warmwasser")
+    assert wh.state == "heat_pump"
+    assert wh.attributes["current_temperature"] == 48.7
+    assert wh.attributes["temperature"] == 52
+
+    # Writes
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.warmwasser_operating_mode", "option": "heat_pump_electric"},
+        blocking=True,
+    )
+    assert heat_pump.holding(12) == 3
+    await hass.services.async_call(
+        "water_heater",
+        "set_temperature",
+        {"entity_id": "water_heater.warmwasser", "temperature": 55},
+        blocking=True,
+    )
+    assert heat_pump.holding(4) == 55
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.warmwasser_boost"}, blocking=True
+    )
+    assert heat_pump.holding(22) == 1
+    await hass.services.async_call(
+        "time",
+        "set_value",
+        {"entity_id": "time.warmwasser_timer_stop", "time": time(21, 45)},
+        blocking=True,
+    )
+    assert (heat_pump.holding(10), heat_pump.holding(11)) == (21, 45)
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": "number.warmwasser_pv_target_temperature_heat_pump", "value": 58},
+        blocking=True,
+    )
+    assert heat_pump.holding(18) == 58
+    await hass.services.async_call(
+        "water_heater", "turn_off", {"entity_id": "water_heater.warmwasser"}, blocking=True
+    )
+    assert heat_pump.holding(12) == 0
+    await hass.services.async_call(
+        "water_heater", "turn_on", {"entity_id": "water_heater.warmwasser"}, blocking=True
+    )
+    assert heat_pump.holding(12) == 3
+
+    # Disabled-by-default entities exist in the registry.
+    registry = er.async_get(hass)
+    defrost = registry.async_get("select.warmwasser_defrost_method")
+    assert defrost is not None and defrost.disabled_by is not None
+
+    # The undocumented holding register 24 forced the first block to be
+    # read register by register; the input block was read in one request.
+    assert (3, 4, 30) in heat_pump.requests
+    assert (3, 23, 1) in heat_pump.requests
+    assert heat_pump.requests.count((4, 0, 19)) >= 1
+
+    # Polling picks up device-side changes.
+    heat_pump.set_input(10, 1)
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.warmwasser_heating_element").state == "on"
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_duplicate_aborts(hass: HomeAssistant, heat_pump) -> None:
+    """The same gateway and address can only be added once."""
+    await _setup(hass, heat_pump)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "x",
+            CONF_HOST: "127.0.0.1",
+            CONF_PORT: heat_pump.port,
+            CONF_DEVICE_ID: DEVICE_ID,
+            CONF_FRAMER: "tcp",
+        },
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
