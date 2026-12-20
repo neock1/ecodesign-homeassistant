@@ -32,7 +32,7 @@ Manuell: den Ordner `custom_components/ecodesign` nach `/config/custom_component
 | Modbus-Geräteadresse | An der Wärmepumpe eingestellte Adresse (bei frankol z. B. 3) |
 | Protokoll | **Modbus TCP**, wenn das Gateway auf Modbus TCP umsetzt (Waveshare: Protokoll „Modbus TCP to RTU“). **RTU über TCP**, wenn das Gateway transparent arbeitet (Waveshare: „None“). Mit mbusd immer **Modbus TCP**, siehe [docs/mbusd.md](docs/mbusd.md). |
 
-Das Abfrageintervall (Standard 30 s) lässt sich unter **Konfigurieren** ändern, die Verbindungsdaten über **Neu konfigurieren**.
+Unter **Konfigurieren** lassen sich das Abfrageintervall (Standard 30 s) und der automatische Uhrabgleich einstellen, die Verbindungsdaten über **Neu konfigurieren**.
 
 ## Entitäten
 
@@ -40,14 +40,40 @@ Das Abfrageintervall (Standard 30 s) lässt sich unter **Konfigurieren** ändern
 
 | Typ | Entitäten |
 | --- | --- |
-| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung %, Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Abtauart (nur lesend), Geräteuhr (deaktiviert) |
+| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung %, Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Abtauart (nur lesend), Abweichung Geräteuhr, Geräteuhr (deaktiviert) |
 | Binärsensor | Kompressor, Heizstab, Kessel, Lüfter, Magnetventil, Relais Kondensator, Pressostat, PV-/Smart-Grid-Kontakt, Alarm |
 | Auswahl | Betriebsart, PV-Modus, Wohnraumlüftung (KWL), Lüfterstufe Wärmepumpe (AC/EC automatisch), Ferien, Legionellenschutz, Lüftungspause, Display-Sprache (deaktiviert) |
 | Zahl | Solltemperatur, PV-Solltemperatur WP / EL, Tmin 2. Wärmequelle, Frostschutz T2min, Tmin RL, Tmax, Abwesenheitstage, Legionellen-Intervall, EC-Lüfterstufen 1–3 |
 | Schalter | Boost, Zeitprogramm, Anode (deaktiviert) |
 | Zeit | Zeitprogramm Start, Zeitprogramm Ende |
+| Taste | Geräteuhr stellen |
 
 Die Abtauart wird nur angezeigt und lässt sich nicht ändern, weil das Handbuch ausdrücklich davon abrät („Bitte nicht verändern“).
+
+## Uhrzeit der Wärmepumpe
+
+Die Uhr der Wärmepumpe läuft mit der Zeit ab und kennt keine Sommer- und Winterzeit. Weil das Zeitprogramm nach dieser Uhr schaltet, verschiebt es sich sonst über das Jahr.
+
+* **Abweichung Geräteuhr** (Diagnose) zeigt in Sekunden, wie weit die Uhr vor (+) oder nach (−) geht.
+* **Geräteuhr stellen** (Taste) schreibt die aktuelle Ortszeit von Home Assistant in die Wärmepumpe.
+* **Automatisch:** Unter **Konfigurieren** „Geräteuhr automatisch stellen“ einschalten. Weicht die Uhr um mehr als die eingestellte Abweichung ab (Standard 60 s), wird sie gestellt, höchstens einmal pro Tag. Nach einer Zeitumstellung kann es deshalb bis zu einem Tag dauern, bis die Uhr nachgezogen wird. Da Home Assistant die Ortszeit inklusive Sommerzeit kennt, wird die Zeitumstellung damit automatisch übernommen.
+
+Wer es lieber selbst steuert, lässt die Option aus und drückt die Taste per Automation, zum Beispiel täglich um 03:30 Uhr (nach einer Zeitumstellung):
+
+```yaml
+alias: Wärmepumpe Uhr stellen
+triggers:
+  - trigger: time
+    at: "03:30:00"
+actions:
+  - action: button.press
+    target:
+      entity_id: button.ecodesign_gerateuhr_stellen
+```
+
+Die Entitäts-ID hängt vom Gerätenamen ab und steht in den Entitätseinstellungen.
+
+Die Nummerierung des Wochentags (Register 106) beschreibt das Handbuch nicht. Die Integration leitet sie aus dem Datum und Wochentag ab, die die Wärmepumpe meldet. Passt keine bekannte Zählweise, bleibt der Wochentag unverändert.
 
 ## Umstieg von der YAML-Lösung
 

@@ -11,6 +11,7 @@ from .coordinator import EcodesignConfigEntry, EcodesignCoordinator
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
+    Platform.BUTTON,
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SENSOR,

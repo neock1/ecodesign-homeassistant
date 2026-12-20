@@ -24,6 +24,12 @@ DEFAULT_SCAN_INTERVAL: Final = 30
 MIN_SCAN_INTERVAL: Final = 5
 DEFAULT_TIMEOUT: Final = 5
 
+CONF_CLOCK_SYNC: Final = "clock_sync"
+CONF_CLOCK_MAX_DRIFT: Final = "clock_max_drift"
+DEFAULT_CLOCK_SYNC: Final = False
+DEFAULT_CLOCK_MAX_DRIFT: Final = 60  # seconds
+CLOCK_SYNC_MIN_INTERVAL: Final = 86400  # at most one automatic sync per day
+
 # ---------------------------------------------------------------------------
 # Holding registers (function 3 read / function 6 write)
 # ---------------------------------------------------------------------------

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import time
+from datetime import datetime, time
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
@@ -164,3 +166,40 @@ async def test_duplicate_aborts(hass: HomeAssistant, heat_pump) -> None:
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
+    """The button and the automatic sync write local time in the device's numbering."""
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    fake_now = datetime(2026, 12, 21, 8, 15, 20, tzinfo=ZoneInfo("Europe/Berlin"))  # Monday
+    with patch(
+        "custom_components.ecodesign.coordinator.dt_util.now", return_value=fake_now
+    ):
+        await _test_clock_sync(hass, heat_pump)
+
+
+async def _test_clock_sync(hass: HomeAssistant, heat_pump) -> None:
+    entry = await _setup(hass, heat_pump)
+
+    # Device says Sunday 2026-12-20 12:30:05, i.e. 71 115 s behind.
+    assert hass.states.get("sensor.warmwasser_device_clock_deviation").state == "-71115"
+
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.warmwasser_set_device_clock"}, blocking=True
+    )
+    assert [heat_pump.holding(a) for a in range(103, 110)] == [20, 15, 8, 1, 21, 12, 26]
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.warmwasser_device_clock_deviation").state == "0"
+
+    # Automatic sync after a daylight saving time like jump of one hour.
+    heat_pump.holding_regs[105] = 9
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"scan_interval": 30, "clock_sync": True, "clock_max_drift": 60}
+    )
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await entry.runtime_data.async_refresh()
+    assert heat_pump.holding(105) == 8
+
+    assert await hass.config_entries.async_unload(entry.entry_id)

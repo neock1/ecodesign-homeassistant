@@ -48,10 +48,14 @@
       "init": {
         "title": "Optionen",
         "data": {
-          "scan_interval": "Abfrageintervall"
+          "scan_interval": "Abfrageintervall",
+          "clock_sync": "Geräteuhr automatisch stellen",
+          "clock_max_drift": "Erlaubte Abweichung der Uhr"
         },
         "data_description": {
-          "scan_interval": "Wie oft die Register gelesen werden, in Sekunden."
+          "scan_interval": "Wie oft die Register gelesen werden, in Sekunden.",
+          "clock_sync": "Stellt die Uhr der Wärmepumpe auf die Ortszeit von Home Assistant, sobald sie abweicht. Damit wird auch die Sommer-/Winterzeit übernommen. Höchstens einmal pro Tag.",
+          "clock_max_drift": "Abweichung in Sekunden, ab der die Uhr gestellt wird."
         }
       }
     }
@@ -128,6 +132,9 @@
       },
       "device_clock": {
         "name": "Geräteuhr"
+      },
+      "clock_drift": {
+        "name": "Abweichung Geräteuhr"
       },
       "defrost": {
         "name": "Abtauart",
@@ -302,6 +309,11 @@
       },
       "anode": {
         "name": "Anode"
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "name": "Geräteuhr stellen"
       }
     },
     "time": {

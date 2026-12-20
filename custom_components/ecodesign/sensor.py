@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -16,17 +15,10 @@ from homeassistant.components.sensor import (
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.util import dt as dt_util
 
 from .const import (
     DEFROST_OPTIONS,
     HR_DEFROST,
-    HR_RTC_DATE,
-    HR_RTC_HOUR,
-    HR_RTC_MIN,
-    HR_RTC_MONTH,
-    HR_RTC_SEC,
-    HR_RTC_YEAR,
     IR_ALARM,
     IR_FAN_OUTPUT,
     IR_FW_VERSION,
@@ -36,7 +28,7 @@ from .const import (
     IR_T2_WATER,
     STATUS_FLAGS,
 )
-from .coordinator import EcodesignConfigEntry, EcodesignCoordinator
+from .coordinator import EcodesignConfigEntry, EcodesignCoordinator, clock_drift, device_time
 from .entity import EcodesignEntity
 
 PARALLEL_UPDATES = 0
@@ -67,24 +59,6 @@ def _status(coordinator: EcodesignCoordinator) -> str | None:
         return None
     # The most significant flag is the most specific one.
     return flags[-1]
-
-
-def _device_clock(coordinator: EcodesignCoordinator) -> datetime | None:
-    regs = [
-        coordinator.holding(a)
-        for a in (HR_RTC_YEAR, HR_RTC_MONTH, HR_RTC_DATE, HR_RTC_HOUR, HR_RTC_MIN, HR_RTC_SEC)
-    ]
-    if any(r is None for r in regs):
-        return None
-    year, month, day, hour, minute, second = regs
-    if year < 100:
-        year += 2000
-    try:
-        return datetime(
-            year, month, day, hour, minute, second, tzinfo=dt_util.get_default_time_zone()
-        )
-    except ValueError:
-        return None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -160,12 +134,20 @@ SENSORS: tuple[EcodesignSensorDescription, ...] = (
         value_fn=lambda c: DEFROST_OPTIONS.get(c.holding(HR_DEFROST)),
     ),
     EcodesignSensorDescription(
+        key="clock_drift",
+        translation_key="clock_drift",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: clock_drift(c.data),
+    ),
+    EcodesignSensorDescription(
         key="device_clock",
         translation_key="device_clock",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
-        value_fn=_device_clock,
+        value_fn=lambda c: device_time(c.data),
     ),
 )
 

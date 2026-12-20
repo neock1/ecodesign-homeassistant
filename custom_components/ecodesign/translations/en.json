@@ -48,10 +48,14 @@
       "init": {
         "title": "Options",
         "data": {
-          "scan_interval": "Polling interval"
+          "scan_interval": "Polling interval",
+          "clock_sync": "Keep device clock in sync",
+          "clock_max_drift": "Allowed clock deviation"
         },
         "data_description": {
-          "scan_interval": "How often the registers are read, in seconds."
+          "scan_interval": "How often the registers are read, in seconds.",
+          "clock_sync": "Set the device clock to Home Assistant's local time when it deviates. This also follows daylight saving time changes. At most once per day.",
+          "clock_max_drift": "Deviation in seconds from which the clock is set."
         }
       }
     }
@@ -128,6 +132,9 @@
       },
       "device_clock": {
         "name": "Device clock"
+      },
+      "clock_drift": {
+        "name": "Device clock deviation"
       },
       "defrost": {
         "name": "Defrost method",
@@ -302,6 +309,11 @@
       },
       "anode": {
         "name": "Anode"
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "name": "Set device clock"
       }
     },
     "time": {

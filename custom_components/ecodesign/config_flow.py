@@ -16,6 +16,7 @@ from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTER
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -26,8 +27,12 @@ from homeassistant.helpers.selector import (
 
 from .api import EcodesignClient, EcodesignError
 from .const import (
+    CONF_CLOCK_MAX_DRIFT,
+    CONF_CLOCK_SYNC,
     CONF_DEVICE_ID,
     CONF_FRAMER,
+    DEFAULT_CLOCK_MAX_DRIFT,
+    DEFAULT_CLOCK_SYNC,
     DEFAULT_DEVICE_ID,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
@@ -152,13 +157,14 @@ class EcodesignConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class EcodesignOptionsFlow(OptionsFlow):
-    """Polling interval."""
+    """Polling interval and device clock options."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage the options."""
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        current = self.config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        options = self.config_entry.options
+        current = options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
@@ -173,7 +179,24 @@ class EcodesignOptionsFlow(OptionsFlow):
                             )
                         ),
                         vol.Coerce(int),
-                    )
+                    ),
+                    vol.Required(
+                        CONF_CLOCK_SYNC, default=options.get(CONF_CLOCK_SYNC, DEFAULT_CLOCK_SYNC)
+                    ): BooleanSelector(),
+                    vol.Required(
+                        CONF_CLOCK_MAX_DRIFT,
+                        default=options.get(CONF_CLOCK_MAX_DRIFT, DEFAULT_CLOCK_MAX_DRIFT),
+                    ): vol.All(
+                        NumberSelector(
+                            NumberSelectorConfig(
+                                min=10,
+                                max=3600,
+                                unit_of_measurement="s",
+                                mode=NumberSelectorMode.BOX,
+                            )
+                        ),
+                        vol.Coerce(int),
+                    ),
                 }
             ),
         )
