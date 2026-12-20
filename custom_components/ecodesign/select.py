@@ -12,13 +12,11 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
-    DEFROST_OPTIONS,
     DOMAIN,
     FAN_PAUSE_OPTIONS,
     FAN_SPEED_AC_OPTIONS,
     FAN_SPEED_EC_OPTIONS,
     HOLIDAY_OPTIONS,
-    HR_DEFROST,
     HR_FAN_PAUSE,
     HR_FAN_SPEED_HP,
     HR_FAN_TYPE,
@@ -105,15 +103,6 @@ SELECTS: tuple[EcodesignSelectDescription, ...] = (
         translation_key="language",
         address=HR_LANGUAGE,
         value_map=LANGUAGE_OPTIONS,
-        entity_category=EntityCategory.CONFIG,
-        entity_registry_enabled_default=False,
-    ),
-    EcodesignSelectDescription(
-        # The manual says not to change this; shipped disabled.
-        key="defrost",
-        translation_key="defrost",
-        address=HR_DEFROST,
-        value_map=DEFROST_OPTIONS,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
     ),

@@ -125,8 +125,11 @@ async def test_entities_and_writes(hass: HomeAssistant, heat_pump) -> None:
 
     # Disabled-by-default entities exist in the registry.
     registry = er.async_get(hass)
-    defrost = registry.async_get("select.warmwasser_defrost_method")
-    assert defrost is not None and defrost.disabled_by is not None
+    language = registry.async_get("select.warmwasser_display_language")
+    assert language is not None and language.disabled_by is not None
+    # Defrost method is read only.
+    assert hass.states.get("select.warmwasser_defrost_method") is None
+    assert hass.states.get("sensor.warmwasser_defrost_method").state == "air"
 
     # The undocumented holding register 24 forced the first block to be
     # read register by register; the input block was read in one request.

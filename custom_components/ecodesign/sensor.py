@@ -19,6 +19,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    DEFROST_OPTIONS,
+    HR_DEFROST,
     HR_RTC_DATE,
     HR_RTC_HOUR,
     HR_RTC_MIN,
@@ -147,6 +149,15 @@ SENSORS: tuple[EcodesignSensorDescription, ...] = (
         translation_key="firmware_version",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda c: None if (v := c.input(IR_FW_VERSION)) is None else f"{v / 10:.1f}",
+    ),
+    EcodesignSensorDescription(
+        # Read only on purpose: the manual says this must not be changed.
+        key="defrost",
+        translation_key="defrost",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(DEFROST_OPTIONS.values()),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: DEFROST_OPTIONS.get(c.holding(HR_DEFROST)),
     ),
     EcodesignSensorDescription(
         key="device_clock",

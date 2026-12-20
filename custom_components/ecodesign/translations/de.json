@@ -128,6 +128,14 @@
       },
       "device_clock": {
         "name": "Geräteuhr"
+      },
+      "defrost": {
+        "name": "Abtauart",
+        "state": {
+          "air": "Luft",
+          "gas": "Heißgas",
+          "tmin_rf": "Tmin RF"
+        }
       }
     },
     "binary_sensor": {
@@ -244,14 +252,6 @@
           "polish": "Polnisch",
           "slovenian": "Slowenisch",
           "croatian": "Kroatisch"
-        }
-      },
-      "defrost": {
-        "name": "Abtauart",
-        "state": {
-          "air": "Luft",
-          "gas": "Heißgas",
-          "tmin_rf": "Tmin RF"
         }
       }
     },

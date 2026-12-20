@@ -40,14 +40,14 @@ Das Abfrageintervall (Standard 30 s) lässt sich unter **Konfigurieren** ändern
 
 | Typ | Entitäten |
 | --- | --- |
-| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung %, Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Geräteuhr (deaktiviert) |
+| Sensor | Warmwassertemperatur (T2), Verdampfertemperatur (T1), Lüfteransteuerung %, Status (mit Attribut aller aktiven Zustände), verbleibende Ferientage, Alarmcode, Firmware, Abtauart (nur lesend), Geräteuhr (deaktiviert) |
 | Binärsensor | Kompressor, Heizstab, Kessel, Lüfter, Magnetventil, Relais Kondensator, Pressostat, PV-/Smart-Grid-Kontakt, Alarm |
-| Auswahl | Betriebsart, PV-Modus, Wohnraumlüftung (KWL), Lüfterstufe Wärmepumpe (AC/EC automatisch), Ferien, Legionellenschutz, Lüftungspause, Display-Sprache (deaktiviert), Abtauart (deaktiviert) |
+| Auswahl | Betriebsart, PV-Modus, Wohnraumlüftung (KWL), Lüfterstufe Wärmepumpe (AC/EC automatisch), Ferien, Legionellenschutz, Lüftungspause, Display-Sprache (deaktiviert) |
 | Zahl | Solltemperatur, PV-Solltemperatur WP / EL, Tmin 2. Wärmequelle, Frostschutz T2min, Tmin RL, Tmax, Abwesenheitstage, Legionellen-Intervall, EC-Lüfterstufen 1–3 |
 | Schalter | Boost, Zeitprogramm, Anode (deaktiviert) |
 | Zeit | Zeitprogramm Start, Zeitprogramm Ende |
 
-Die Abtauart ist ab Werk deaktiviert, weil das Handbuch davon abrät, sie zu ändern.
+Die Abtauart wird nur angezeigt und lässt sich nicht ändern, weil das Handbuch ausdrücklich davon abrät („Bitte nicht verändern“).
 
 ## Umstieg von der YAML-Lösung
 
@@ -60,7 +60,7 @@ Beide Lösungen gleichzeitig zu betreiben ist möglich, wenn das Gateway mehrere
 ## Hinweise
 
 * Die Integration liest die Register blockweise. Lehnt ein Gerät einen Block ab, liest sie die Register automatisch einzeln.
-* Die Abtauart-Werte folgen dem Handbuch (0 = Luft, 1 = Heißgas, 2 = Tmin RF). Die Automation im YAML-Projekt hatte 0 und 1 vertauscht.
+* Die Abtauart-Werte folgen dem Handbuch (0 = Luft, 1 = Heißgas, 2 = Tmin RF).
 * Diagnosedaten (Geräteseite → Diagnose herunterladen) enthalten alle Rohwerte der Register, hilfreich für Fehlermeldungen.
 
 ## Danksagung
